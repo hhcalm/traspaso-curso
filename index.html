@@ -268,7 +268,7 @@ function tabs(){
  if (S.prof && jefeDe().length) it.push(["jefe","Jefatura"]);
  if (isUTP()) it.push(["utp","Cursos"]);
  if (canStats()) it.push(["stats","Estadísticas"]);
- if (S.isAdmin || isUTP()) it.push(["hist","Historial"]);
+ if (S.isAdmin || isUTP() || (S.prof && jefeDe().length)) it.push(["hist","Historial"]);
  if (S.isAdmin) it.push(["admin","Administración"]);
  return it;
 }
@@ -588,10 +588,12 @@ async function openHist(cid){
  render();
 }
 function viewHist(){
+ const soloJefe = !S.isAdmin && !isUTP();
+ if (soloJefe) { S.hMode="gen"; if (!S.hcur && jefeDe().length==1) { setTimeout(()=>openHist(jefeDe()[0])); } }
  S.hMode=S.hMode||"gen";
  let h=`<h1 class="h">Historial</h1><p class="mut">Cómo ha ido cambiando un curso año tras año.</p>
- <label>Curso (${ANIO()})<select id="hSel"><option value="">Elige un curso…</option>${S.cursos.map(c=>`<option value="${esc(c.id)}" ${c.id==S.hcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
- ${perSel()}<div class="tabs"><button data-hm="gen" aria-selected="${S.hMode=="gen"}">Misma generación</button><button data-hm="nivel" aria-selected="${S.hMode=="nivel"}">Mismo nivel</button></div>
+ <label>Curso (${ANIO()})<select id="hSel"><option value="">Elige un curso…</option>${(soloJefe?S.cursos.filter(c=>jefeDe().includes(c.id)):S.cursos).map(c=>`<option value="${esc(c.id)}" ${c.id==S.hcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+ ${perSel()}${soloJefe?"":`<div class="tabs"><button data-hm="gen" aria-selected="${S.hMode=="gen"}">Misma generación</button><button data-hm="nivel" aria-selected="${S.hMode=="nivel"}">Mismo nivel</button></div>`}
  <p class="mut" style="margin-top:-4px">${S.hMode=="gen"?"Sigue al mismo grupo de alumnos: por ejemplo, 8° Básico "+ANIO()+" fue 7° Básico el año anterior.":"Compara el mismo curso (nivel) en distintos años, con alumnos distintos."}</p>`;
  if (!S.hcur) return app.innerHTML=h;
  if (!S.hdata) return app.innerHTML=h+`<p class="mut">Cargando…</p>`;
@@ -613,6 +615,7 @@ async function openAdmin(){
   S.admins = a.docs.map(d=>d.id).sort();
  } catch(e){ toast("No se pudo cargar la administración"); }
  S.ce = clone(S.cfg); S.mx=null;
+ try { const b=writeBatch(db); if (syncHist(b)) await b.commit(); } catch(e){}
 }
 const SUBS = [["anio","Año escolar"],["prof","Profesores"],["asig","Asignar cursos"],["cursos","Cursos"],["check","Checklist"],["textos","Secciones de texto"],["memb","Membrete"],["ver","Ver cursos"],["admins","Administradores"],["papelera","Papelera y respaldo"]];
 function viewAdmin(){
@@ -726,7 +729,7 @@ async function newYear(){
 }
 function admCursos(){
  return `<div class="card"><h3>Agregar cursos</h3><p class="mut" style="margin-top:0">Uno por línea, en el orden en que quieres verlos.</p><textarea id="bulkC" placeholder="1° Básico A&#10;1° Básico B"></textarea><div class="row"><button class="btn" data-act="bulkC">Agregar cursos</button></div></div>
- ${S.cursos.map((c,i)=>`<div class="card"><div class="row" style="margin:0"><input data-cn="${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre del curso"><button class="btn ghost sm" data-up="${i}" aria-label="Subir">↑</button><button class="btn red sm" data-delc="${esc(c.id)}">Borrar</button></div><p class="mut" style="margin:8px 0 0">Jefe: ${esc(c.jefe?.nombre||"sin asignar")} · ${(c.profes||[]).length} profesores${(c.profes||[]).length?": "+esc(c.profes.map(p=>p.nombre||p.email).join(", ")):""}</p></div>`).join("") || '<p class="mut">Sin cursos todavía.</p>'}`;
+ ${S.cursos.map((c,i)=>`<div class="card"><div class="row" style="margin:0"><input data-cn="${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre del curso"><button class="btn ghost sm" data-up="${i}" aria-label="Subir" ${i==0?"disabled":""}>↑</button><button class="btn ghost sm" data-up="${i+1}" aria-label="Bajar" ${i==S.cursos.length-1?"disabled":""}>↓</button><button class="btn red sm" data-delc="${esc(c.id)}">Borrar</button></div><p class="mut" style="margin:8px 0 0">Jefe: ${esc(c.jefe?.nombre||"sin asignar")} · ${(c.profes||[]).length} profesores${(c.profes||[]).length?": "+esc(c.profes.map(p=>p.nombre||p.email).join(", ")):""}</p></div>`).join("") || '<p class="mut">Sin cursos todavía.</p>'}`;
 }
 function admCheck(){
  return ["f","d"].map(t=>`<h2 class="sec ${t}">${t=="f"?"Fortalezas":"Debilidades"}</h2>
@@ -851,7 +854,10 @@ function admAdmins(){
 }
 
 /* --- acciones admin --- */
+const histDe = p => { const s=new Set(); for (const id of p.jefeDe||[]) { const i=S.cursos.findIndex(c=>c.id==id); S.cursos.slice(0,Math.max(0,i)).forEach(c=>s.add(c.id)); } return [...s]; };
+function syncHist(b){ let n=0; for (const p of S.profes||[]) { const h=histDe(p); if (JSON.stringify(h)!=JSON.stringify(p.histCursos||[])) { p.histCursos=h; b.set(doc(db,"profesores",p.email),{histCursos:h},{merge:true}); n++; } } return n; }
 function syncCursos(b){
+ syncHist(b);
  for (const c of S.cursos){
   c.profes = S.profes.filter(p=>p.cursos.includes(c.id)||p.jefeDe.includes(c.id)).map(p=>({email:p.email,nombre:p.nombre||p.email}));
   const j = S.profes.find(p=>p.jefeDe.includes(c.id)); c.jefe = j?{email:j.email,nombre:j.nombre||j.email}:null;
@@ -965,11 +971,12 @@ async function delCurso(id){
  papel(b,"curso",`Borró el curso ${cname(id)}`,[{col:"cursos",id,data:{nombre:c0.nombre,orden:c0.orden??999,profes:c0.profes||[],jefe:c0.jefe||null,hist:c0.hist||{}}}, ...S.profes.filter(p=>p.cursos.includes(id)||p.jefeDe.includes(id)).map(profDoc)]);
  b.delete(doc(db,"cursos",id)); S.cursos = S.cursos.filter(c=>c.id!=id);
  for (const p of S.profes) if (p.cursos.includes(id)||p.jefeDe.includes(id)) { p.cursos=p.cursos.filter(x=>x!=id); p.jefeDe=p.jefeDe.filter(x=>x!=id); b.set(doc(db,"profesores",p.email),p); }
+ syncHist(b);
  try { await b.commit(); toast("Curso borrado"); render(); } catch(e){ toast("Error: "+e.code); }
 }
 async function moveCurso(i){
- if (i<1) return; const a=S.cursos[i-1], c=S.cursos[i]; S.cursos[i-1]=c; S.cursos[i]=a;
- S.cursos.forEach((x,k)=>x.orden=k); const b=writeBatch(db); S.cursos.forEach(x=>b.set(doc(db,"cursos",x.id),{orden:x.orden},{merge:true}));
+ if (i<1 || i>=S.cursos.length) return; const a=S.cursos[i-1], c=S.cursos[i]; S.cursos[i-1]=c; S.cursos[i]=a;
+ S.cursos.forEach((x,k)=>x.orden=k); const b=writeBatch(db); S.cursos.forEach(x=>b.set(doc(db,"cursos",x.id),{orden:x.orden},{merge:true})); syncCursos(b);
  render(); try { await b.commit(); } catch(e){ toast("Error: "+e.code); }
 }
 const CFG_KEYS = ["f","d","textos","logo","titulo","subtitulo","colegio","direccion","lema"];
