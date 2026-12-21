@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#003a70">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Traspaso">
 <title>Traspaso de curso</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -62,6 +69,7 @@ main{padding-top:16px;padding-bottom:90px}
 .row input{flex:1 1 160px}
 .list{display:grid;gap:10px}
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:62px;padding:12px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:800;font-size:17px;text-align:start}
+.item.fold{min-height:52px;margin:-6px 0 4px;border:0;padding:6px 0;background:none;font-size:18px}.item.fold span[aria-hidden]{font-size:22px;color:var(--mut)}
 .item small{font-weight:600;color:var(--mut);display:block;font-size:14px}
 .badge{background:var(--brand);color:#fff;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800;flex:none}
 .tabs{display:flex;gap:6px;margin:12px 0}
@@ -150,6 +158,7 @@ table.stack th,table.stack td{text-align:left;padding:7px 6px;border-bottom:1px 
  #print .ft{position:fixed;bottom:8mm;left:0;right:0;text-align:center;font-size:8pt;color:#666}
 }
 </style>
+<script>if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -199,6 +208,8 @@ const DEF = {
  logo: "",
  anio: new Date().getFullYear(),
  anios: [new Date().getFullYear()],
+ periodos: [{id:"p1",nombre:"Periodo 1"}],
+ periodo: "p1",
  f: [
   A("Convivencia y clima", ["Buen clima de curso","Compañerismo y apoyo entre pares","Resuelven conflictos dialogando","Incluyen a compañeros nuevos","Respetan normas de convivencia","Buena relación con los profesores"]),
   A("Rendimiento académico", ["Buen rendimiento general","Destacan en Lenguaje","Destacan en Matemática","Destacan en Ciencias","Buena comprensión lectora","Curiosidad por aprender"]),
@@ -235,6 +246,14 @@ const slug = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(
 const cname = id => S.cursos.find(c=>c.id==id)?.nombre || "(curso eliminado)";
 const jefeDe = () => S.prof?.jefeDe || [];
 const ANIO = () => S.cfg.anio;
+const PER = () => S.cfg.periodo || S.cfg.periodos[0].id;
+const PV = () => S.cfg.periodos.some(p=>p.id==S.pv) ? S.pv : PER();
+const pname = id => S.cfg.periodos.find(p=>p.id==id)?.nombre || "Periodo";
+const multiPer = () => S.cfg.periodos.length>1;
+function perData(e,pid){ if (e.per && e.per[pid]) return e.per[pid]; if (pid=="p1" && !e.per && e.sel) return {sel:e.sel,custom:e.custom,notes:e.notes,txt:e.txt}; return null; }
+function vEnt(e,pid){ const d=perData(e,pid); return d ? {...e, sel:d.sel||{f:{},d:{}}, custom:d.custom||{f:{},d:{}}, notes:d.notes||{f:{},d:{}}, txt:d.txt||{}} : null; }
+const viewEnts = (raw,pid) => raw.map(e=>vEnt(e,pid)).filter(Boolean);
+function perSel(){ return multiPer() ? `<label>Periodo<select id="pvSel">${S.cfg.periodos.map(p=>`<option value="${esc(p.id)}" ${p.id==PV()?"selected":""}>${esc(p.nombre)}${p.id==PER()?" (actual)":""}</option>`).join("")}</select></label>` : ""; }
 const rk = (y,cid) => y+"|"+cid;
 const yearSel = (id,val) => `<label>Año escolar<select id="${id}">${[...S.cfg.anios].reverse().map(y=>`<option value="${y}" ${y==val?"selected":""}>${y}${y==ANIO()?" (actual)":""}</option>`).join("")}</select></label>`;
 const isUTP = () => !!S.prof?.utp;
@@ -262,7 +281,8 @@ async function go(v){
 }
 const misCursos = () => uniq([...(S.prof?.cursos||[]), ...jefeDe()]).filter(id=>S.cursos.some(c=>c.id==id)).sort((a,b)=>ord(a)-ord(b));
 const ord = id => S.cursos.find(c=>c.id==id)?.orden ?? 999;
-const normCfg = c => ({titulo:c.titulo||DEF.titulo, subtitulo:c.subtitulo??DEF.subtitulo, colegio:c.colegio??DEF.colegio, direccion:c.direccion??DEF.direccion, lema:c.lema??DEF.lema, logo:c.logo||"", anio:+c.anio||new Date().getFullYear(), anios:(c.anios&&c.anios.length?c.anios:[+c.anio||new Date().getFullYear()]).map(Number).sort(), f:c.f||[], d:c.d||[], textos:c.textos||[]});
+const normCfg = c => ({titulo:c.titulo||DEF.titulo, subtitulo:c.subtitulo??DEF.subtitulo, colegio:c.colegio??DEF.colegio, direccion:c.direccion??DEF.direccion, lema:c.lema??DEF.lema, logo:c.logo||"", anio:+c.anio||new Date().getFullYear(), anios:(c.anios&&c.anios.length?c.anios:[+c.anio||new Date().getFullYear()]).map(Number).sort(), f:c.f||[], d:c.d||[], textos:c.textos||[], ...normPer(c)});
+function normPer(c){ const ps=(c.periodos&&c.periodos.length?c.periodos:[{id:"p1",nombre:"Periodo 1"}]).map(p=>({id:String(p.id),nombre:p.nombre||"Periodo"})); return {periodos:ps, periodo:ps.some(p=>p.id==c.periodo)?c.periodo:ps[0].id}; }
 
 const LS = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const theme = () => LS.get("tc-theme") || "system";
@@ -358,19 +378,21 @@ function chip(on, txt, attr, x){return `<button class="chip" ${attr} aria-presse
 
 function viewHome(){
  const cs = misCursos();
- app.innerHTML = `<h1 class="h">Hola, ${esc((S.prof.nombre||"").split(" ")[0]||"profesor")}</h1><p class="mut">Elige un curso para escribir lo que observas. Solo tú y el profesor jefe del curso pueden verlo.</p>
+ app.innerHTML = `<h1 class="h">Hola, ${esc((S.prof.nombre||"").split(" ")[0]||"profesor")}</h1><p class="mut">Elige un curso para escribir lo que observas. Solo tú y el profesor jefe del curso pueden verlo.</p>${multiPer()?`<p style="margin:-4px 0 12px">Periodo actual: <span class="badge">${esc(pname(PER()))}</span></p>`:""}
  <div class="list">${cs.map(id=>`<button class="item" data-open="${esc(id)}"><span>${esc(cname(id))}</span>${jefeDe().includes(id)?'<span class="badge">Jefe</span>':""}</button>`).join("") || '<div class="card mut">Aún no tienes cursos asignados. Pide al administrador que te asigne.</div>'}</div>`;
 }
 
 /* ---------- profesor: escribir en un curso ---------- */
-const blankEntry = () => ({anio:ANIO(), curso:S.cur, email:S.email, nombre:S.prof.nombre||S.email, sel:{f:{},d:{}}, custom:{f:{},d:{}}, notes:{f:{},d:{}}, txt:{}});
+const blankEntry = () => ({anio:ANIO(), per:PER(), curso:S.cur, email:S.email, nombre:S.prof.nombre||S.email, sel:{f:{},d:{}}, custom:{f:{},d:{}}, notes:{f:{},d:{}}, txt:{}});
 async function openCurso(id){
  S.cur = id; S.tab = "f"; S.view = "edit"; app.innerHTML = `<p class="mut">Cargando…</p>`;
  try {
   const q = await getDocs(query(collection(db,"entradas"), where("email","==",S.email), where("curso","==",id), where("anio","==",ANIO())));
-  const e = q.docs[0]?.data(), b = blankEntry();
-  S.entry = e ? {...b, ...e, sel:{...b.sel,...e.sel}, custom:{...b.custom,...e.custom}, notes:{...b.notes,...e.notes}, txt:e.txt||{}} : b;
- } catch(err) { S.entry = blankEntry(); toast("No se pudo cargar lo guardado"); }
+  const e = q.docs[0]?.data(), b = blankEntry(); S.entryRaw = e || null;
+  const d = e ? perData(e, PER()) : null;
+  S.entry = d ? {...b, sel:{...b.sel,...d.sel}, custom:{...b.custom,...d.custom}, notes:{...b.notes,...d.notes}, txt:d.txt||{}} : b;
+  S.entryEmpty = !d;
+ } catch(err) { S.entryRaw = null; S.entry = blankEntry(); S.entryEmpty = true; toast("No se pudo cargar lo guardado"); }
  render();
 }
 
@@ -384,23 +406,30 @@ function viewEdit(){
   <div class="chips">${Ar.items.map((x,i)=>chip(sel.includes(x),x,`data-chip="${ai}|${i}"`)).join("")}${cus.map((x,i)=>chip(true,x,`data-cdel="${ai}|${i}"`,1)).join("")}</div>
   <div class="add"><input placeholder="Agregar otra…" data-addin="${ai}" aria-label="Agregar en ${esc(Ar.nombre)}"><button class="btn" data-addbtn="${ai}">Agregar</button></div>
   <textarea class="note" placeholder="Comentario (opcional)" data-note="${ai}" aria-label="Comentario">${esc(E.notes[t][Ar.id]||"")}</textarea></div>`}).join("");
- app.innerHTML = `<button class="lnk back" data-nav="home">‹ Mis cursos</button><h1 class="h">${esc(cname(S.cur))}</h1><p class="mut" id="st">Se guarda automáticamente</p>
+ app.innerHTML = `<button class="lnk back" data-nav="home">‹ Mis cursos</button><h1 class="h">${esc(cname(S.cur))}</h1>${multiPer()?`<p style="margin:0"><span class="badge">${esc(pname(PER()))}</span></p>`:""}<p class="mut" id="st">Se guarda automáticamente</p>${copyPrevHTML()}
  <div class="tabs">${[["f","Fortalezas"],["d","Debilidades"],["n","Notas"]].map(([k,l])=>`<button data-tab="${k}" class="${k}" aria-selected="${t==k}">${l}</button>`).join("")}</div><div class="cols">${body}</div>`;
 }
 
+function prevPer(){ const ps=S.cfg.periodos, i=ps.findIndex(p=>p.id==PER()); for (let j=i-1;j>=0;j--) if (S.entryRaw && perData(S.entryRaw,ps[j].id)) return ps[j]; return null; }
+function copyPrevHTML(){ const p = S.entryEmpty && prevPer(); return p ? `<div class="card" style="background:var(--soft)"><b>Nuevo periodo: ${esc(pname(PER()))}</b><p class="mut" style="margin:4px 0 0">Puedes empezar en blanco o partir desde lo que marcaste en <b>${esc(p.nombre)}</b> y ajustar lo que cambió.</p><div class="row"><button class="btn" data-copyprev="${esc(p.id)}">Partir desde ${esc(p.nombre)}</button></div></div>` : ""; }
 function queueSave(){ const st=$("#st"); if(st) st.textContent="Guardando…"; clearTimeout(saveT); saveT=setTimeout(saveEntry,800); }
 async function saveEntry(){
  clearTimeout(saveT); saveT=null;
  const E = S.entry;
- try { await setDoc(doc(db,"entradas",E.anio+"__"+E.curso+"__"+S.email), {...E, email:S.email, nombre:S.prof.nombre||S.email, updatedAt:serverTimestamp()}); const st=$("#st"); if(st) st.textContent="Guardado ✓"; }
+ const raw = S.entryRaw || {}, per = {...(raw.per||{})};
+ if (!raw.per && raw.sel) per.p1 = {sel:raw.sel, custom:raw.custom, notes:raw.notes, txt:raw.txt||{}};
+ per[E.per||PER()] = {sel:E.sel, custom:E.custom, notes:E.notes, txt:E.txt};
+ const data = {anio:E.anio, curso:E.curso, email:S.email, nombre:S.prof.nombre||S.email, per};
+ try { await setDoc(doc(db,"entradas",E.anio+"__"+E.curso+"__"+S.email), {...data, updatedAt:serverTimestamp()}); S.entryRaw = data; S.entryEmpty = false; const st=$("#st"); if(st) st.textContent="Guardado ✓"; }
  catch(e){ toast("No se pudo guardar. Revisa tu conexión."); const st=$("#st"); if(st) st.textContent="Sin guardar"; }
 }
 
 /* ---------- resumen (jefe y admin) ---------- */
-async function loadEnts(cid, y=ANIO()){
+async function loadRaw(cid, y=ANIO()){
  const q = await getDocs(query(collection(db,"entradas"), where("curso","==",cid), where("anio","==",y)));
  return q.docs.map(d=>({_id:d.id,...d.data()})).sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||""));
 }
+async function loadEnts(cid, y=ANIO(), pid=PV()){ return viewEnts(await loadRaw(cid,y), pid); }
 function aggArea(t,Ar,ents){
  const m = new Map();
  for (const e of ents){ const nm=e.nombre||e.email; for (const x of uniq([...(e.sel?.[t]?.[Ar.id]||[]), ...(e.custom?.[t]?.[Ar.id]||[])])){ if(!m.has(x)) m.set(x,[]); m.get(x).push(nm); } }
@@ -428,7 +457,7 @@ function aggHTML(cid, ents, del, y=ANIO()){
  return h + resHTML(cid,y);
 }
 function repText(cid, ents, y=ANIO()){
- const c = S.cursos.find(x=>x.id==cid)||{}, jf=c.hist?.[y]||(y==ANIO()?c.jefe:null), L=[`INFORME DE TRASPASO — ${cname(cid)} — ${y}`, `Profesor jefe: ${jf?.nombre||"—"}`, `Respondieron: ${ents.map(e=>e.nombre||e.email).join(", ")||"—"}`];
+ const c = S.cursos.find(x=>x.id==cid)||{}, jf=c.hist?.[y]||(y==ANIO()?c.jefe:null), L=[`INFORME DE TRASPASO — ${cname(cid)} — ${y}${multiPer()?" — "+pname(PV()):""}`, `Profesor jefe: ${jf?.nombre||"—"}`, `Respondieron: ${ents.map(e=>e.nombre||e.email).join(", ")||"—"}`];
  for (const [t,tl] of [["f","FORTALEZAS Y HABILIDADES"],["d","DEBILIDADES Y ASPECTOS A TRABAJAR"]]){
   L.push("",tl);
   for (const Ar of S.cfg[t]){ const g=aggArea(t,Ar,ents); if(!g.rows.length&&!g.notes.length) continue;
@@ -454,7 +483,7 @@ function viewJefe(){
  const js = jefeDe();
  app.innerHTML = `<h1 class="h">Jefatura · ${esc(cname(S.jcur))}</h1>
  ${js.length>1?`<label>Curso<select id="jSel">${js.map(id=>`<option value="${esc(id)}" ${id==S.jcur?"selected":""}>${esc(cname(id))}</option>`).join("")}</select></label>`:""}
- <p class="mut">Aquí ves lo que escribió cada profesor del curso. Solo lectura.</p>
+ ${perSel()}<p class="mut">Aquí ves lo que escribió cada profesor del curso. Solo lectura.</p>
  <div class="row" style="margin-bottom:14px"><button class="btn" data-act="printJ">Imprimir / PDF</button><button class="btn ghost" data-act="copyJ">Copiar texto</button><button class="btn ghost" data-act="reloadJ">Actualizar</button></div>
  ${aggHTML(S.jcur, S.jents||[])}`;
 }
@@ -469,7 +498,7 @@ async function openUcur(id){
 function viewUTP(){
  if (!S.ucur) { app.innerHTML=`<h1 class="h">Cursos</h1><p class="mut">Como Jefe UTP puedes ver el informe de cada curso y dejar tu perspectiva (opcional).</p>
   <div class="list">${S.cursos.map(c=>`<button class="item" data-ucur="${esc(c.id)}"><span>${esc(c.nombre)}<small>Jefe: ${esc(c.jefe?.nombre||"sin asignar")}</small></span><span aria-hidden="true">›</span></button>`).join("")}</div>`; return; }
- app.innerHTML=`<button class="lnk back" data-ucur="">‹ Cursos</button><h1 class="h">${esc(cname(S.ucur))}</h1>
+ app.innerHTML=`<button class="lnk back" data-ucur="">‹ Cursos</button><h1 class="h">${esc(cname(S.ucur))}</h1>${perSel()}
  <div class="card"><label for="myRes">Tu perspectiva como Jefe UTP <span class="mut">(opcional)</span><textarea id="myRes" rows="5" placeholder="Reseña del curso desde la mirada de UTP…">${esc(S.myRes)}</textarea></label><p class="mut" id="stR" style="margin:0">Se guarda automáticamente</p></div>
  <div class="row" style="margin-bottom:14px"><button class="btn" data-act="printU">Imprimir / PDF</button><button class="btn ghost" data-act="copyU">Copiar texto</button></div>
  ${aggHTML(S.ucur, S.uents||[])}`;
@@ -487,10 +516,24 @@ async function openStats(){
  S.view="stats"; app.innerHTML=`<p class="mut">Cargando…</p>`;
  S.stT=S.stT||"f";
  try {
-  if (S.isAdmin||isUTP()) { S.sy=S.sy||ANIO(); const q=await getDocs(query(collection(db,"entradas"),where("anio","==",S.sy))); S.allEnts=q.docs.map(d=>d.data()); if (S.stC===undefined) S.stC=""; }
-  else { S.sy=ANIO(); const js=jefeDe(); if(!js.includes(S.stC)) S.stC=js[0]; S.allEnts=(await Promise.all(js.map(c=>loadEnts(c)))).flat(); }
- } catch(e){ S.allEnts=[]; toast("No se pudieron cargar las estadísticas"); }
+  if (S.isAdmin||isUTP()) { S.sy=S.sy||ANIO(); const q=await getDocs(query(collection(db,"entradas"),where("anio","==",S.sy))); S.allRaw=q.docs.map(d=>d.data()); if (S.stC===undefined) S.stC=""; }
+  else { S.sy=ANIO(); const js=jefeDe(); if(!js.includes(S.stC)) S.stC=js[0]; S.allRaw=(await Promise.all(js.map(c=>loadRaw(c)))).flat(); }
+ } catch(e){ S.allRaw=[]; toast("No se pudieron cargar las estadísticas"); }
+ S.allEnts=viewEnts(S.allRaw,PV());
  render();
+}
+function evoHTML(t){
+ if (!multiPer()) return "";
+ const raw=(S.allRaw||[]).filter(e=>S.stC?e.curso==S.stC:true);
+ const cols=S.cfg.periodos.map(p=>{ const es=viewEnts(raw,p.id); const m=new Map(statsCalc(es,t).map(r=>[r.area+"|"+r.txt,r.n])); return {p,N:es.length,m}; }).filter(c=>c.N);
+ if (cols.length<2) return `<div class="card"><h3>Evolución por periodo</h3><p class="mut" style="margin:0">Cuando haya respuestas en al menos dos periodos, aquí verás cómo cambió cada elemento.</p></div>`;
+ const keys=new Map(); for (const c of cols) for (const [k,n] of c.m) if (n) keys.set(k,1);
+ const pct=(c,k)=>Math.round((c.m.get(k)||0)/c.N*100), last=cols[cols.length-1];
+ const list=[...keys.keys()].sort((a,b)=>pct(last,b)-pct(last,a)||a.localeCompare(b));
+ const arrow=d=>d>=10?`<span style="color:#1e7d3a;font-weight:900">▲ ${d}</span>`:d<=-10?`<span style="color:#b3261e;font-weight:900">▼ ${-d}</span>`:`<span class="mut">=</span>`;
+ return `<div class="card ${t}"><h3>Evolución por periodo <small class="mut">${t=="f"?"Fortalezas":"Debilidades"}</small></h3><p class="mut" style="margin-top:-4px">% de respuestas que marcaron cada elemento en cada periodo. La flecha compara el último periodo con el anterior (cambios de 10 puntos o más).</p>
+ <div style="overflow-x:auto"><table class="stack"><thead><tr><th>Elemento</th>${cols.map(c=>`<th>${esc(c.p.nombre)} <small class="mut">(${c.N})</small></th>`).join("")}<th>Cambio</th></tr></thead><tbody>
+ ${list.map(k=>{const [ar,...tx]=k.split("|"), d=pct(last,k)-pct(cols[cols.length-2],k); return `<tr><td><b>${esc(tx.join("|"))}</b><br><small class="mut">${esc(ar)}</small></td>${cols.map(c=>`<td>${pct(c,k)}%</td>`).join("")}<td>${arrow(d)}</td></tr>`}).join("")}</tbody></table></div></div>`;
 }
 function statsCalc(ents,t){
  const m=new Map();
@@ -506,10 +549,12 @@ function viewStats(){
  const areas=S.cfg[t].map(Ar=>({n:Ar.nombre,v:rows.filter(r=>r.area==Ar.nombre).reduce((a,r)=>a+r.n,0)})).sort((a,b)=>b.v-a.v), amax=Math.max(1,...areas.map(a=>a.v));
  const cursosR=uniq(ents.map(e=>e.curso)).length, profsR=uniq(ents.map(e=>e.email)).length;
  let h=`<h1 class="h">Estadísticas</h1>${all&&S.cfg.anios.length>1?yearSel("syr",S.sy):""}
- <label>Curso<select id="stSel">${all?`<option value="">Todos los cursos</option>`:""}${opts.map(c=>`<option value="${esc(c.id)}" ${c.id==S.stC?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+ ${perSel()}<label>Curso<select id="stSel">${all?`<option value="">Todos los cursos</option>`:""}${opts.map(c=>`<option value="${esc(c.id)}" ${c.id==S.stC?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
  <div class="kp">${[[N,"respuestas"],[profsR,"profesores"],[cursosR,cursosR==1?"curso":"cursos"]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>
  <div class="tabs">${[["f","Fortalezas"],["d","Debilidades"]].map(([k,l])=>`<button data-stt="${k}" class="${k}" aria-selected="${t==k}">${l}</button>`).join("")}</div>`;
- if (!N) return app.innerHTML=h+`<div class="card mut">Aún no hay respuestas${S.stC?" en este curso":""}.</div>`;
+ const evo = evoHTML(t);
+ if (!N) return app.innerHTML=h+`<div class="card mut">Aún no hay respuestas${S.stC?" en este curso":""} en ${multiPer()?"este periodo":"este año"}.</div>`+evo;
+ h+=evo;
  h+=`<div class="cols ${t}"><div class="card"><h3>Ranking completo <small class="mut">${rows.length} elementos</small></h3><p class="mut" style="margin-top:-4px">Del más marcado al menos marcado. % = respuestas que lo marcaron.</p>
  ${rows.map((r,i)=>`<div class="ag" style="${r.n?"":"opacity:.55"}"><div class="agt"><span><span class="mut">${i+1}.</span> ${esc(r.txt)}${r.extra?' <small class="mut">(agregado por profesor)</small>':""}</span><span style="white-space:nowrap">${r.n} · ${Math.round(r.n/N*100)}%</span></div><div class="bar"><i style="width:${r.n/max*100}%"></i></div><small class="mut">${esc(r.area)}${!S.stC&&r.c.size?` · ${r.c.size} ${r.c.size==1?"curso":"cursos"}`:""}</small></div>`).join("")}</div>
  <div><div class="card"><h3>Por área</h3>${areas.map(a=>`<div class="ag"><div class="agt"><span>${esc(a.n)}</span><span>${a.v}</span></div><div class="bar"><i style="width:${a.v/amax*100}%"></i></div></div>`).join("")}</div>
@@ -537,7 +582,7 @@ function viewHist(){
  S.hMode=S.hMode||"gen";
  let h=`<h1 class="h">Historial</h1><p class="mut">Cómo ha ido cambiando un curso año tras año.</p>
  <label>Curso (${ANIO()})<select id="hSel"><option value="">Elige un curso…</option>${S.cursos.map(c=>`<option value="${esc(c.id)}" ${c.id==S.hcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
- <div class="tabs"><button data-hm="gen" aria-selected="${S.hMode=="gen"}">Misma generación</button><button data-hm="nivel" aria-selected="${S.hMode=="nivel"}">Mismo nivel</button></div>
+ ${perSel()}<div class="tabs"><button data-hm="gen" aria-selected="${S.hMode=="gen"}">Misma generación</button><button data-hm="nivel" aria-selected="${S.hMode=="nivel"}">Mismo nivel</button></div>
  <p class="mut" style="margin-top:-4px">${S.hMode=="gen"?"Sigue al mismo grupo de alumnos: por ejemplo, 8° Básico "+ANIO()+" fue 7° Básico el año anterior.":"Compara el mismo curso (nivel) en distintos años, con alumnos distintos."}</p>`;
  if (!S.hcur) return app.innerHTML=h;
  if (!S.hdata) return app.innerHTML=h+`<p class="mut">Cargando…</p>`;
@@ -590,14 +635,19 @@ function admProf(){
 }
 function profEditor(p){
  const ed=S.ed, jefeDeOtro=id=>S.profes.find(x=>x.email!=p.email&&x.jefeDe.includes(id));
- return `<div class="card">${p.nuevo?'<h3>Nuevo profesor</h3>':""}<label>Nombre<input id="eNom" value="${esc(ed.nombre)}"></label>${p.nuevo?`<label>Correo institucional<input id="eMail" type="email" inputmode="email" autocomplete="off" placeholder="nombreapellido.cal@${DOMINIO}" value="${esc(ed.email||"")}"></label>`:`<p class="mut" style="margin:0">${esc(p.email)}</p>`}
+ return `<div class="card"><button class="item fold" data-act="closeP" aria-expanded="true"><span>${p.nuevo?"Nuevo profesor":esc(p.nombre||p.email)}${p.nuevo?"":`<small>${esc(p.email)}</small>`}</span><span aria-hidden="true">▴</span></button><label>Nombre<input id="eNom" value="${esc(ed.nombre)}"></label><label>Correo institucional<input id="eMail" type="email" inputmode="email" autocomplete="off" placeholder="nombreapellido.cal@${DOMINIO}" value="${esc(ed.email||"")}"></label>${p.nuevo?"":`<p class="mut" style="margin:-4px 0 0">Si el correo quedó mal escrito, corrígelo aquí y toca Guardar.</p>`}
  <label>Profesor jefe de<select id="eJefe"><option value="">Ninguno</option>${S.cursos.map(c=>{const o=jefeDeOtro(c.id);return `<option value="${esc(c.id)}" ${ed.jefe==c.id?"selected":""}>${esc(c.nombre)}${o?" (ahora: "+esc(o.nombre||o.email)+")":""}</option>`}).join("")}</select></label>
  <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="eUtp" ${ed.utp?"checked":""} style="width:22px;height:22px;accent-color:var(--main)"> Jefe UTP <span class="mut" style="font-weight:400">(ve todos los cursos)</span></label>
  <b>Cursos donde hace clases</b><p class="mut" style="margin:2px 0 8px">Toca para marcar o desmarcar.</p>
  <div class="chips">${S.cursos.map(c=>chip(ed.cursos.includes(c.id),c.nombre,`data-ec="${esc(c.id)}"`)).join("") || '<span class="mut">Primero crea los cursos.</span>'}</div>
  <div class="row"><button class="btn" data-act="saveP">Guardar</button><button class="btn ghost" data-act="closeP">Cerrar</button>${p.nuevo?"":(MAIL_ON?'<button class="btn ghost" data-act="mailP">Reenviar correo de bienvenida</button>':"")+'<button class="btn red" data-act="delP">Eliminar</button>'}</div>${p.nuevo&&MAIL_ON?`<p class="mut" style="margin:8px 0 0">Al guardar, se le enviará un correo de bienvenida con el enlace a la plataforma.</p>`:""}</div>`;
 }
-function mxInit(){ S.mx={}; for (const p of S.profes) S.mx[p.email]={cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp}; S.mxCh=new Set(); }
+function mxInit(){ S.mx={}; for (const p of S.profes) S.mx[p.email]={cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp}; S.mxCh=new Set(); S.mxN=0; }
+function mxSync(){ S.mxCh=new Set(); S.mxN=0;
+ for (const p of S.profes){ const m=S.mx[p.email]; if(!m) continue; const a=new Set(p.cursos||[]), b=new Set(m.cursos);
+  const n=[...a].filter(x=>!b.has(x)).length+[...b].filter(x=>!a.has(x)).length+((p.jefeDe[0]||"")!=m.jefe?1:0)+((!!p.utp)!=(!!m.utp)?1:0);
+  if (n){ S.mxCh.add(p.email); S.mxN+=n; } }
+ app.querySelectorAll("tr[data-row]").forEach(tr=>tr.classList.toggle("ch",S.mxCh.has(tr.dataset.row))); }
 function admAsig(){
  if (!S.mx) mxInit();
  if (!S.cursos.length) return '<p class="mut">Primero crea los cursos en la pestaña Cursos.</p>';
@@ -606,12 +656,12 @@ function admAsig(){
  return `<p class="mut" style="margin-top:0">Marca los cursos donde hace clases cada profesor, de qué curso es jefe y quién es Jefe UTP. Desliza la tabla hacia el lado para ver todos los cursos.</p>
  <input id="qA" placeholder="Buscar profesor" value="${esc(S.qA||"")}" aria-label="Buscar profesor" style="margin-bottom:10px">
  <div class="mxw"><table class="mx"><thead><tr><th class="pn">Profesor</th><th>UTP</th><th>Jefe de</th>${S.cursos.map(c=>`<th>${esc(c.nombre)}</th>`).join("")}</tr></thead><tbody>
- ${ps.map(p=>{const m=S.mx[p.email]||(S.mx[p.email]={cursos:[],jefe:""});return `<tr class="${S.mxCh.has(p.email)?"ch":""}"><th class="pn">${esc(p.nombre||p.email)}<small>${esc(p.email.split("@")[0])}</small></th>
+ ${ps.map(p=>{const m=S.mx[p.email]||(S.mx[p.email]={cursos:[],jefe:""});return `<tr data-row="${esc(p.email)}" class="${S.mxCh.has(p.email)?"ch":""}"><th class="pn">${esc(p.nombre||p.email)}<small>${esc(p.email.split("@")[0])}</small></th>
   <td><label><input type="checkbox" data-mxu="${esc(p.email)}" ${m.utp?"checked":""} aria-label="Jefe UTP, ${esc(p.nombre)}"></label></td>
   <td><select data-mxj="${esc(p.email)}" aria-label="Jefe de, ${esc(p.nombre)}"><option value="">—</option>${S.cursos.map(c=>`<option value="${esc(c.id)}" ${m.jefe==c.id?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></td>
   ${S.cursos.map(c=>`<td><label><input type="checkbox" data-mx="${esc(p.email)}|${esc(c.id)}" ${m.cursos.includes(c.id)?"checked":""} aria-label="${esc(p.nombre)}, ${esc(c.nombre)}"></label></td>`).join("")}</tr>`}).join("")}
  </tbody></table></div>
- <div class="sticky row"><button class="btn big" data-act="saveMx" style="flex:1" ${S.mxCh.size?"":"disabled"}>${S.mxCh.size?`Guardar asignaciones (${S.mxCh.size})`:"Sin cambios"}</button>${S.mxCh.size?'<button class="btn ghost" data-act="undoMx">Deshacer</button>':""}</div>`;
+ <div class="sticky row"><button class="btn big" data-act="saveMx" style="flex:1" ${S.mxCh.size?"":"disabled"}>${S.mxCh.size?`Guardar asignaciones (${S.mxN} ${S.mxN==1?"cambio":"cambios"})`:"Sin cambios"}</button><button class="btn ghost" data-act="undoMx" ${S.mxCh.size?"":"hidden"}>Deshacer</button></div>`;
 }
 async function saveMx(){
  const out=[];
@@ -622,11 +672,27 @@ async function saveMx(){
  syncCursos(b);
  try { await b.commit(); S.mxCh=new Set(); toast("Asignaciones guardadas ✓"); render(); } catch(e){ toast("Error al guardar: "+e.code); }
 }
-function mxBtn(){ const bt=app.querySelector('[data-act="saveMx"]'); if(bt){ bt.disabled=!S.mxCh.size; bt.textContent=S.mxCh.size?`Guardar asignaciones (${S.mxCh.size})`:"Sin cambios"; } }
+function mxBtn(){ const bt=app.querySelector('[data-act="saveMx"]'); if(bt){ bt.disabled=!S.mxCh.size; bt.textContent=S.mxCh.size?`Guardar asignaciones (${S.mxN} ${S.mxN==1?"cambio":"cambios"})`:"Sin cambios"; const u=app.querySelector('[data-act="undoMx"]'); if(u) u.hidden=!S.mxCh.size; } }
 const nextY = () => [...S.cfg.anios].filter(y=>y>ANIO()).sort((a,b)=>a-b)[0] ?? ANIO()+1;
+function admPer(){
+ if (!S.pe) { S.pe=clone(S.cfg.periodos); S.pa=PER(); }
+ const ch = JSON.stringify(S.pe)!=JSON.stringify(S.cfg.periodos) || S.pa!=PER();
+ return `<div class="card"><h3>Periodos de evaluación</h3><p class="mut" style="margin-top:0">Divide el año en periodos (por ejemplo Diagnóstico, 1er semestre, 2º semestre) para evaluar los mismos criterios varias veces y ver si hay cambios. Los profesores escriben solo en el <b>periodo actual</b>; lo de los periodos anteriores queda guardado y se compara en Estadísticas.</p>
+ ${S.pe.map((p,i)=>`<div class="row" style="margin:0 0 8px"><label style="display:flex;align-items:center;margin:0;flex:none" title="Periodo actual"><input type="radio" name="pAct" data-pact="${esc(p.id)}" ${S.pa==p.id?"checked":""} style="width:22px;height:22px;accent-color:var(--main)" aria-label="Periodo actual: ${esc(p.nombre)}"></label><input data-pn="${i}" value="${esc(p.nombre)}" aria-label="Nombre del periodo"><button class="btn red sm" data-pdel="${i}" ${S.pe.length<2?"disabled":""}>Quitar</button></div>`).join("")}
+ <p class="mut" style="margin:0">El círculo marcado es el <b>periodo actual</b>.</p>
+ <div class="row"><button class="btn ghost" data-act="padd">+ Agregar periodo</button><button class="btn" data-act="savePer" ${ch?"":"disabled"}>Guardar periodos</button></div></div>`;
+}
+async function savePer(){
+ const ps=S.pe.map(p=>({id:p.id,nombre:(p.nombre||"").trim()||"Periodo"}));
+ const quit=S.cfg.periodos.filter(p=>!ps.some(x=>x.id==p.id));
+ if (quit.length && !await ask(`Vas a quitar ${quit.length==1?"el periodo":"los periodos"} ${quit.map(p=>`"${p.nombre}"`).join(", ")}.\n\nLo que los profesores registraron ahí dejará de mostrarse en informes y estadísticas.`,"Sí, quitar")) return;
+ if (S.pa!=PER() && !quit.length && !await ask(`El periodo actual pasará a ser "${ps.find(p=>p.id==S.pa)?.nombre}".\n\nDesde ahora los profesores escribirán en ese periodo. Lo registrado en "${pname(PER())}" queda guardado.`,"Sí, cambiar","Cambiar periodo")) return;
+ const c={...clone(S.cfg), periodos:ps, periodo:ps.some(p=>p.id==S.pa)?S.pa:ps[0].id};
+ try { await setDoc(doc(db,"config","app"),c); S.cfg=c; S.ce={...S.ce,periodos:c.periodos,periodo:c.periodo}; S.pe=null; S.pv=null; toast("Periodos guardados ✓"); render(); } catch(e){ toast("Error al guardar: "+e.code); }
+}
 function admAnio(){
  const y=ANIO(), n=nextY();
- return `<div class="card"><h3>Año escolar actual</h3><p style="font-size:34px;font-weight:900;margin:0;color:var(--main)">${y}</p>
+ return admPer()+`<div class="card"><h3>Año escolar actual</h3><p style="font-size:34px;font-weight:900;margin:0;color:var(--main)">${y}</p>
  <p class="mut">Todo lo que escriben los profesores, las reseñas de UTP, los informes y las estadísticas se guardan por año. Los profesores y los nombres de los cursos se mantienen siempre, no hay que volver a subirlos.</p></div>
  <div class="card"><h3>Comenzar el año ${n}</h3><p class="mut" style="margin-top:0">El año ${y} queda guardado y se puede revisar en Ver cursos y Estadísticas.</p>
  <label style="display:flex;gap:10px;align-items:flex-start;font-weight:600"><input type="radio" name="keep" value="1" checked style="width:22px;height:22px;flex:none;accent-color:var(--main)"> Mantener las asignaciones (cursos, profesores jefe y UTP) y ajustarlas después</label>
@@ -638,7 +704,7 @@ function admAnio(){
 async function newYear(){
  const n=nextY(), keep=document.querySelector('input[name=keep]:checked')?.value=="1";
  if (!await ask(`¿Comenzar el año escolar ${n}? ${keep?"Se mantienen las asignaciones actuales.":"Se borran las asignaciones de cursos y jefaturas (profesores y cursos se mantienen)."}`, keep?"Sí, comenzar":"Sí, comenzar y borrar", keep?"Nuevo año":"⚠️ Atención")) return;
- const c=clone(S.cfg); c.anio=n; c.anios=uniq([...c.anios,n]).sort();
+ const c=clone(S.cfg); c.anio=n; c.anios=uniq([...c.anios,n]).sort(); c.periodo=c.periodos[0].id; S.pv=null;
  const b=writeBatch(db); b.set(doc(db,"config","app"),c);
  if (!keep) for (const p of S.profes){ p.cursos=[]; p.jefeDe=[]; b.set(doc(db,"profesores",p.email),p); }
  S.cfg=c; S.ce=clone(c); syncCursos(b);
@@ -676,7 +742,7 @@ function printRep(cid, ents, y=ANIO()){
  const fecha=new Date().toLocaleDateString("es-CL",{day:"numeric",month:"long",year:"numeric"});
  let h=`<div class="pm"><img src="${esc(K.logo||LOGO_A)}" alt=""><div><div class="nm">${esc((K.colegio||"").toUpperCase())}</div>${K.direccion?`<div class="dr">${esc(K.direccion)}</div>`:""}${K.lema?`<div class="lm">“${esc(K.lema)}”</div>`:""}</div></div>
  <h1>Informe de traspaso de jefatura de curso</h1>
- <h2>${R[0]}. Antecedentes generales</h2><table class="dt"><tr><td>Curso</td><td>${esc(cname(cid))}</td></tr><tr><td>Año escolar</td><td>${y}</td></tr><tr><td>Profesor(a) jefe</td><td>${esc(jf?.nombre||"—")}</td></tr><tr><td>Docentes que informan</td><td>${N}${N?": "+esc(ents.map(e=>e.nombre||e.email).join(", ")):""}</td></tr><tr><td>Fecha de emisión</td><td>Lota, ${esc(fecha)}</td></tr></table>`;
+ <h2>${R[0]}. Antecedentes generales</h2><table class="dt"><tr><td>Curso</td><td>${esc(cname(cid))}</td></tr><tr><td>Año escolar</td><td>${y}</td></tr>${multiPer()?`<tr><td>Periodo</td><td>${esc(pname(PV()))}</td></tr>`:""}<tr><td>Profesor(a) jefe</td><td>${esc(jf?.nombre||"—")}</td></tr><tr><td>Docentes que informan</td><td>${N}${N?": "+esc(ents.map(e=>e.nombre||e.email).join(", ")):""}</td></tr><tr><td>Fecha de emisión</td><td>Lota, ${esc(fecha)}</td></tr></table>`;
  let k=1;
  for (const [t,tl] of [["f","Fortalezas y habilidades del curso"],["d","Debilidades y aspectos a trabajar"]]){
   h+=`<h2>${R[k++]}. ${tl}</h2>`; let any=0;
@@ -695,7 +761,7 @@ function printRep(cid, ents, y=ANIO()){
 }
 function admVer(){
  S.vy=S.vy||ANIO();
- return `${S.cfg.anios.length>1?yearSel("vyr",S.vy):""}<label>Curso<select id="vSel"><option value="">Elige un curso…</option>${S.cursos.map(c=>`<option value="${esc(c.id)}" ${c.id==S.vcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+ return `${S.cfg.anios.length>1?yearSel("vyr",S.vy):""}${perSel()}<label>Curso<select id="vSel"><option value="">Elige un curso…</option>${S.cursos.map(c=>`<option value="${esc(c.id)}" ${c.id==S.vcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
  ${S.vcur&&S.vents?`<div class="row" style="margin-bottom:14px"><button class="btn" data-act="printV">Imprimir / PDF</button><button class="btn ghost" data-act="copyV">Copiar texto</button></div>${aggHTML(S.vcur,S.vents,1,S.vy)}`:""}`;
 }
 function admAdmins(){
@@ -771,12 +837,21 @@ async function saveProf(){
  }
  if(!p) return;
  const jefe = $("#eJefe").value, b = writeBatch(db), esNuevo = S.openP=="__new";
+ let cambioMail = null;
+ if (!esNuevo) { const em=($("#eMail")?.value||"").trim().toLowerCase();
+  if (em && em!=p.email) {
+   if (!em.endsWith("@"+DOMINIO) || !/^[^@\s]+@[^@\s]+$/.test(em)) return toast("Escribe un correo @"+DOMINIO);
+   if (S.profes.some(x=>x.email==em)) return toast("Ese correo ya está registrado");
+   if (!await ask(`Vas a cambiar el correo de ${p.nombre||p.email}:\n\n${p.email}\n→ ${em}\n\nDesde ahora deberá ingresar con el correo nuevo. Lo que haya escrito con el correo anterior no se traspasa.`,"Sí, cambiar","Cambiar correo")) return;
+   cambioMail = p.email; } }
  if (!esNuevo) { const qc=(p.cursos||[]).filter(id=>!S.ed.cursos.includes(id)).map(cname), qj=(p.jefeDe||[]).filter(id=>id!=jefe).map(cname), parts=[]; if(qc.length) parts.push("Cursos: "+qc.join(", ")); if(qj.length) parts.push("Jefatura de "+qj.join(", ")); if(p.utp && !$("#eUtp")?.checked) parts.push("Perfil Jefe UTP");
   if (parts.length && !await ask(`A ${p.nombre||p.email} se le quitará:\n\n• ${parts.join("\n• ")}\n\nLo que ya escribió se mantiene. ¿Guardar?`,"Sí, guardar")) return; }
  p.nombre = $("#eNom").value.trim() || p.email; p.cursos = S.ed.cursos.filter(id=>S.cursos.some(c=>c.id==id)); p.jefeDe = jefe?[jefe]:[]; p.utp = !!$("#eUtp")?.checked;
  if (jefe) for (const o of S.profes) if (o!==p && o.jefeDe.includes(jefe)) { o.jefeDe = o.jefeDe.filter(x=>x!=jefe); b.set(doc(db,"profesores",o.email), o); }
+ if (cambioMail) { b.delete(doc(db,"profesores",cambioMail)); p.email=($("#eMail").value||"").trim().toLowerCase(); }
  b.set(doc(db,"profesores",p.email), p); syncCursos(b);
- try { await b.commit(); S.openP=null; toast("Guardado ✓"); render(); } catch(e){ return toast("Error al guardar: "+e.code); }
+ try { await b.commit(); S.openP=null; toast("Guardado ✓"); render(); } catch(e){ if (cambioMail) p.email=cambioMail; return toast("Error al guardar: "+e.code); }
+ if (cambioMail && MAIL_ON) { const n=await avisar([p.email]); toast(n?"Correo cambiado ✓ · se envió la invitación al nuevo correo":"Correo cambiado ✓ (no se pudo enviar la invitación)"); }
 if (esNuevo && MAIL_ON) { toast("Enviando correo de bienvenida…"); const n=await avisar([p.email]); toast(n?"Guardado ✓ · correo de bienvenida enviado":"Guardado ✓ (no se pudo enviar el correo de bienvenida)"); }
 }
 async function mailProf(){
@@ -808,7 +883,7 @@ async function moveCurso(i){
  render(); try { await b.commit(); } catch(e){ toast("Error: "+e.code); }
 }
 async function saveCfg(){
- const c = {...clone(S.ce), anio:S.cfg.anio, anios:S.cfg.anios};
+ const c = {...clone(S.ce), anio:S.cfg.anio, anios:S.cfg.anios, periodos:S.cfg.periodos, periodo:S.cfg.periodo};
  for (const t of ["f","d"]) c[t] = c[t].map(Ar=>({...Ar, nombre:Ar.nombre.trim()||"Sin nombre", items:uniq(Ar.items.map(s=>s.trim()).filter(Boolean))}));
  c.textos = c.textos.map(T=>({...T, titulo:T.titulo.trim()||"Sin título"}));
  const out=[];
@@ -830,6 +905,7 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-nav"))) return go(v);
  if ((v=g("data-act"))) return act(v);
  if ((v=g("data-open"))) return openCurso(v);
+ if ((v=g("data-copyprev"))) { const d=perData(S.entryRaw,v); if(!d) return; const b=blankEntry(); S.entry={...b, sel:clone({...b.sel,...d.sel}), custom:clone({...b.custom,...d.custom}), notes:clone({...b.notes,...d.notes}), txt:clone(d.txt||{})}; S.entryEmpty=false; render(); toast("Copiado desde "+pname(v)+". Ajusta lo que cambió."); return queueSave(); }
  if ((v=g("data-ucur"))!==undefined && e.target.closest("[data-ucur]")) { if (resT) await saveRes(); if (!v) { S.ucur=null; return render(); } return openUcur(v); }
  if ((v=g("data-stt"))) { S.stT=v; return render(); }
  if ((v=g("data-hm"))) { S.hMode=v; return S.hcur?openHist(S.hcur):render(); }
@@ -846,19 +922,20 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-cdel"))) { const [ai,i]=v.split("|").map(Number), Ar=S.cfg[S.tab][ai], arr=S.entry.custom[S.tab][Ar.id];
   if (!await ask(`¿Quitar "${arr[i]}"?`,"Sí, quitar")) return; arr.splice(i,1); render(); return queueSave(); }
  if ((v=g("data-addbtn"))) return addCustom(+v);
- if ((v=g("data-sub"))) { if (S.sub=="asig" && v!="asig" && S.mxCh?.size && !await ask("Tienes asignaciones sin guardar. ¿Salir sin guardar?")) return; S.sub=v; S.openP=null; if (v=="asig") mxInit(); if (["check","textos","memb"].includes(v)) S.ce=clone(S.cfg); return render(); }
- if ((v=g("data-openp"))) { const p=S.profes.find(x=>x.email==v); S.openP=v; S.ed={nombre:p.nombre||"",cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp}; return render(); }
+ if ((v=g("data-sub"))) { if (S.sub=="asig" && v!="asig" && S.mxCh?.size && !await ask("Tienes asignaciones sin guardar. ¿Salir sin guardar?")) return; S.sub=v; S.openP=null; S.pe=null; if (v=="asig") mxInit(); if (["check","textos","memb"].includes(v)) S.ce=clone(S.cfg); return render(); }
+ if ((v=g("data-openp"))) { const p=S.profes.find(x=>x.email==v); S.openP=v; S.ed={nombre:p.nombre||"",email:p.email,cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp}; render(); return app.querySelector(".item.fold")?.scrollIntoView({block:"start"}); }
  if ((v=g("data-ec"))) { if ($("#eUtp")) S.ed.utp=$("#eUtp").checked; if ($("#eNom")) S.ed.nombre=$("#eNom").value; if ($("#eMail")) S.ed.email=$("#eMail").value; if ($("#eJefe")) S.ed.jefe=$("#eJefe").value;
   const a=S.ed.cursos, on=!a.includes(v); if(on) a.push(v); else a.splice(a.indexOf(v),1);
   const c=e.target.closest(".chip"); c.setAttribute("aria-pressed",on); c.querySelector(".bx").textContent=on?"✓":""; return; }
  if ((v=g("data-up"))) return moveCurso(+v);
  if ((v=g("data-delc"))) return delCurso(v);
+ if ((v=g("data-pdel"))) { const i=+v; if (S.pe.length<2) return; const p=S.pe[i]; S.pe.splice(i,1); if (S.pa==p.id) S.pa=S.pe[0].id; return render(); }
  if ((v=g("data-aadd"))) { S.ce[v].push({id:rid(),nombre:"Nueva área",items:[]}); return render(); }
  if ((v=g("data-adel"))) { const [t,ai]=v.split("|"); if (!await ask(`Vas a quitar el área "${S.ce[t][ai].nombre}" con sus ${S.ce[t][ai].items.length} elementos.\n\nSe aplica al tocar Guardar checklist.`,"Sí, quitar")) return; S.ce[t].splice(+ai,1); return render(); }
  if ((v=g("data-amv"))) { const [t,ai,d]=v.split("|"), i=+ai, j=i+ +d, L=S.ce[t]; if (j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; return render(); }
  if ((v=g("data-tdel"))) { if (!await ask(`Vas a quitar la sección "${S.ce.textos[v].titulo}".\n\nLo que los profesores escribieron ahí dejará de mostrarse en los informes. Se aplica al tocar Guardar.`,"Sí, quitar")) return; S.ce.textos.splice(+v,1); return render(); }
  if ((v=g("data-tmv"))) { const [a,d]=v.split("|").map(Number), j=a+d, L=S.ce.textos; if (j<0||j>=L.length) return; [L[a],L[j]]=[L[j],L[a]]; return render(); }
- if ((v=g("data-delent"))) { if (!await ask("Vas a borrar esta respuesta del profesor (checklist y comentarios).\n\nNo se puede deshacer.")) return;
+ if ((v=g("data-delent"))) { if (!await ask(multiPer()?"Vas a borrar esta respuesta del profesor en TODOS los periodos del año (checklist y comentarios).\n\nNo se puede deshacer.":"Vas a borrar esta respuesta del profesor (checklist y comentarios).\n\nNo se puede deshacer.")) return;
   try { await deleteDoc(doc(db,"entradas",v)); S.vents=S.vents.filter(x=>x._id!=v); toast("Respuesta borrada"); render(); } catch(err){ toast("Error: "+err.code); } return; }
  if ((v=g("data-deladm"))) { if (!await ask(`Vas a quitar a ${v} como administrador.\n\nYa no podrá editar la plataforma.`,"Sí, quitar")) return;
   try { await deleteDoc(doc(db,"admins",v)); S.admins=S.admins.filter(x=>x!=v); render(); } catch(err){ toast("Error: "+err.code); } return; }
@@ -885,6 +962,8 @@ async function act(v){
  if (v=="addYear") { const y=parseInt($("#addY").value,10); if(!(y>=2020&&y<=2100)) return toast("Año no válido"); if(S.cfg.anios.includes(y)) return toast("Ese año ya existe");
   const c={...S.cfg,anios:uniq([...S.cfg.anios,y]).sort()}; try { await setDoc(doc(db,"config","app"),c); S.cfg=c; S.ce={...S.ce,anios:c.anios}; toast("Año "+y+" agregado"); render(); } catch(e){ toast("Error: "+e.code); } return; }
  if (v=="undoMx") { mxInit(); return render(); }
+ if (v=="padd") { S.pe.push({id:"p"+Date.now().toString(36),nombre:"Periodo "+(S.pe.length+1)}); return render(); }
+ if (v=="savePer") return savePer();
  if (v=="newP") { S.openP="__new"; S.ed={nombre:"",email:"",cursos:[],jefe:""}; render(); return $("#eNom")?.focus(); }
  if (v=="delP") return delProf();
  if (v=="bulkC") return bulkCursos();
@@ -903,6 +982,7 @@ function addCustom(ai){
 
 document.addEventListener("input", e=>{
  const d = e.target.dataset;
+ if (d.pn!==undefined && S.pe) { S.pe[+d.pn].nombre=e.target.value; const b=app.querySelector('[data-act="savePer"]'); if(b) b.disabled=false; return; }
  if (e.target.id=="myRes") { S.myRes=e.target.value; return queueRes(); }
  if (d.note!==undefined) { const Ar=S.cfg[S.tab][+d.note]; S.entry.notes[S.tab][Ar.id]=e.target.value; return queueSave(); }
  if (d.tx!==undefined) { S.entry.txt[d.tx]=e.target.value; return queueSave(); }
@@ -917,12 +997,21 @@ document.addEventListener("input", e=>{
 
 document.addEventListener("change", async e=>{
  const t=e.target;
- if (t.dataset.mxu) { const em=t.dataset.mxu; S.mx[em].utp=t.checked; S.mxCh.add(em); t.closest("tr").classList.add("ch"); return mxBtn(); }
- if (t.dataset.mx) { const [em,id]=t.dataset.mx.split("|"), m=S.mx[em]; if(t.checked) m.cursos=uniq([...m.cursos,id]); else m.cursos=m.cursos.filter(x=>x!=id); S.mxCh.add(em); t.closest("tr").classList.add("ch"); return mxBtn(); }
- if (t.dataset.mxj!==undefined) { const em=t.dataset.mxj, id=t.value; S.mx[em].jefe=id; S.mxCh.add(em);
+ if (t.dataset.mxu) { const em=t.dataset.mxu; S.mx[em].utp=t.checked; mxSync(); return mxBtn(); }
+ if (t.dataset.mx) { const [em,id]=t.dataset.mx.split("|"), m=S.mx[em]; if(t.checked) m.cursos=uniq([...m.cursos,id]); else m.cursos=m.cursos.filter(x=>x!=id); mxSync(); return mxBtn(); }
+ if (t.dataset.mxj!==undefined) { const em=t.dataset.mxj, id=t.value; S.mx[em].jefe=id;
   if (id) { if (!S.mx[em].cursos.includes(id)) S.mx[em].cursos.push(id);
-   for (const [o,m] of Object.entries(S.mx)) if (o!=em && m.jefe==id) { m.jefe=""; S.mxCh.add(o); toast("Se quitó la jefatura anterior de ese curso"); } }
+   for (const [o,m] of Object.entries(S.mx)) if (o!=em && m.jefe==id) { m.jefe=""; toast("Se quitó la jefatura anterior de ese curso"); } }
+  mxSync();
   const sx=app.querySelector(".mxw").scrollLeft, sy=app.querySelector(".mxw").scrollTop; render(); const w=app.querySelector(".mxw"); w.scrollLeft=sx; w.scrollTop=sy; return; }
+ if (t.dataset.pact) { S.pa=t.dataset.pact; return render(); }
+ if (t.id=="pvSel") { S.pv=t.value;
+  if (S.view=="jefe") return openJefe();
+  if (S.view=="utp" && S.ucur) { if (resT) await saveRes(); return openUcur(S.ucur); }
+  if (S.view=="stats") { S.allEnts=viewEnts(S.allRaw||[],PV()); return render(); }
+  if (S.view=="hist") return S.hcur ? openHist(S.hcur) : render();
+  if (S.view=="admin") { S.vents=null; render(); if(!S.vcur) return; try { S.vents=await loadEnts(S.vcur,S.vy||ANIO()); } catch(err){ S.vents=[]; } return render(); }
+  return render(); }
  if (t.id=="jSel") { S.jcur=t.value; return openJefe(); }
  if (t.id=="stSel") { S.stC=t.value; return render(); }
  if (t.id=="hSel") { if(!t.value){ S.hcur=null; return render(); } return openHist(t.value); }
