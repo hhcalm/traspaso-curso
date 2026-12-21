@@ -109,6 +109,7 @@ fieldset[disabled]{opacity:.6}
 .ordh{display:flex;align-items:center;gap:10px;margin:0 0 6px}
 .ordh .num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px}
 .d .ordh .num{background:var(--acc)}
+.olist.d .btn.ghost{background:none;color:var(--acc);border-color:var(--acc)}
 .ordh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
 .ordh .ord{display:flex;gap:6px;flex:none}
 .ordh .ord .btn{min-width:44px;padding:0;font-size:18px}
@@ -742,7 +743,9 @@ function admCursos(){
  <div class="olist">${S.cursos.map((c,i)=>`<div class="card" data-mk="c${c.id}"><div class="ordh"><span class="num">${i+1}</span><b>${esc(c.nombre)}</b><span class="ord"><button class="btn ghost sm" data-up="${i}" aria-label="Subir" ${i==0?"disabled":""}>↑</button><button class="btn ghost sm" data-up="${i+1}" aria-label="Bajar" ${i==S.cursos.length-1?"disabled":""}>↓</button></span></div><div class="row" style="margin:0"><input data-cn="${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre del curso"><button class="btn red sm" data-delc="${esc(c.id)}">Borrar</button></div><p class="mut" style="margin:8px 0 0">Jefe: ${esc(c.jefe?.nombre||"sin asignar")} · ${(c.profes||[]).length} profesores${(c.profes||[]).length?": "+esc(c.profes.map(p=>p.nombre||p.email).join(", ")):""}</p></div>`).join("") || '<p class="mut">Sin cursos todavía.</p>'}</div>`;
 }
 function admCheck(){
- return ["f","d"].map(t=>`<h2 class="sec ${t}">${t=="f"?"Fortalezas":"Debilidades"}</h2>
+ const T=S.ckT||"f";
+ return `<div class="tabs">${[["f","Fortalezas"],["d","Debilidades"]].map(([k,l])=>`<button data-ckt="${k}" class="${k}" aria-selected="${T==k}">${l} <small style="font-weight:700;opacity:.8">(${S.ce[k].length})</small></button>`).join("")}</div>
+ <p class="mut" style="margin-top:0">Los cambios de las dos pestañas se guardan juntos con el botón de abajo.</p>` + [T].map(t=>`<h2 class="sec ${t}">${t=="f"?"Fortalezas":"Debilidades"}</h2>
  <div class="olist ${t}">${S.ce[t].map((Ar,ai)=>`<div class="card" data-mk="a${t}${ai}"><div class="ordh"><span class="num">${ai+1}</span><b>${esc(Ar.nombre)}</b><span class="ord"><button class="btn ghost sm" data-amv="${t}|${ai}|-1" aria-label="Subir" ${ai==0?"disabled":""}>↑</button><button class="btn ghost sm" data-amv="${t}|${ai}|1" aria-label="Bajar" ${ai==S.ce[t].length-1?"disabled":""}>↓</button></span></div><label>Nombre del área<input data-an="${t}|${ai}" value="${esc(Ar.nombre)}"></label><label>Elementos (uno por línea)<textarea data-ai="${t}|${ai}" rows="${Math.max(5,Ar.items.length+1)}">${esc(Ar.items.join("\n"))}</textarea></label>
  <div class="row" style="justify-content:flex-end"><button class="lnk red" data-adel="${t}|${ai}">Quitar área</button></div></div>`).join("")}</div>
  <button class="btn ghost" data-aadd="${t}">+ Agregar área</button>`).join("") + `<div class="sticky"><button class="btn big" data-act="saveCfg">Guardar checklist</button></div>`;
@@ -1066,6 +1069,7 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-pab"))) { const [i,o]=v.split("|"); S.pe[+i].abierto=o=="1"; return render(); }
  if ((v=g("data-aadd"))) { S.ce[v].push({id:rid(),nombre:"Nueva área",items:[]}); return render(); }
  if ((v=g("data-adel"))) { const [t,ai]=v.split("|"); if (!await ask(`Vas a quitar el área "${S.ce[t][ai].nombre}" con sus ${S.ce[t][ai].items.length} elementos.\n\nSe aplica al tocar Guardar checklist.`,"Sí, quitar")) return; S.ce[t].splice(+ai,1); return render(); }
+ if ((v=g("data-ckt"))) { S.ckT=v; render(); return scrollTo(0,0); }
  if ((v=g("data-amv"))) { const [t,ai,d]=v.split("|"), i=+ai, j=i+ +d, L=S.ce[t]; if (j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; render(); return flash("a"+t+j); }
  if ((v=g("data-tdel"))) { if (!await ask(`Vas a quitar la sección "${S.ce.textos[v].titulo}".\n\nLo que los profesores escribieron ahí dejará de mostrarse en los informes. Se aplica al tocar Guardar.`,"Sí, quitar")) return; S.ce.textos.splice(+v,1); return render(); }
  if ((v=g("data-tmv"))) { const [a,d]=v.split("|").map(Number), j=a+d, L=S.ce.textos; if (j<0||j>=L.length) return; [L[a],L[j]]=[L[j],L[a]]; render(); return flash("t"+j); }
