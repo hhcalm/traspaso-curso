@@ -105,6 +105,16 @@ label input,label select,label textarea{margin-top:4px;font-weight:400}
 dialog{border:0;border-radius:16px;padding:20px;max-width:340px;background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 fieldset[disabled]{opacity:.6}
+.olist{max-width:760px}
+.ordh{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.ordh .num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px}
+.d .ordh .num{background:var(--acc)}
+.ordh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
+.ordh .ord{display:flex;gap:6px;flex:none}
+.ordh .ord .btn{min-width:44px;padding:0;font-size:18px}
+.btn:disabled{opacity:.35;cursor:default}
+.moved{animation:mv 1.4s ease-out}
+@keyframes mv{0%{box-shadow:0 0 0 4px var(--gold)}100%{box-shadow:0 0 0 0 transparent}}
 .dlgT{margin:0 0 8px;font-size:18px;color:#b3261e}@media(prefers-color-scheme:dark){.dlgT{color:#ff8a80}}[data-theme=dark] .dlgT{color:#ff8a80}[data-theme=light] .dlgT{color:#b3261e}
 .file input{display:none}
 .kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 4px}
@@ -729,18 +739,18 @@ async function newYear(){
 }
 function admCursos(){
  return `<div class="card"><h3>Agregar cursos</h3><p class="mut" style="margin-top:0">Uno por línea, en el orden en que quieres verlos.</p><textarea id="bulkC" placeholder="1° Básico A&#10;1° Básico B"></textarea><div class="row"><button class="btn" data-act="bulkC">Agregar cursos</button></div></div>
- ${S.cursos.map((c,i)=>`<div class="card"><div class="row" style="margin:0"><input data-cn="${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre del curso"><button class="btn ghost sm" data-up="${i}" aria-label="Subir" ${i==0?"disabled":""}>↑</button><button class="btn ghost sm" data-up="${i+1}" aria-label="Bajar" ${i==S.cursos.length-1?"disabled":""}>↓</button><button class="btn red sm" data-delc="${esc(c.id)}">Borrar</button></div><p class="mut" style="margin:8px 0 0">Jefe: ${esc(c.jefe?.nombre||"sin asignar")} · ${(c.profes||[]).length} profesores${(c.profes||[]).length?": "+esc(c.profes.map(p=>p.nombre||p.email).join(", ")):""}</p></div>`).join("") || '<p class="mut">Sin cursos todavía.</p>'}`;
+ <div class="olist">${S.cursos.map((c,i)=>`<div class="card" data-mk="c${c.id}"><div class="ordh"><span class="num">${i+1}</span><b>${esc(c.nombre)}</b><span class="ord"><button class="btn ghost sm" data-up="${i}" aria-label="Subir" ${i==0?"disabled":""}>↑</button><button class="btn ghost sm" data-up="${i+1}" aria-label="Bajar" ${i==S.cursos.length-1?"disabled":""}>↓</button></span></div><div class="row" style="margin:0"><input data-cn="${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre del curso"><button class="btn red sm" data-delc="${esc(c.id)}">Borrar</button></div><p class="mut" style="margin:8px 0 0">Jefe: ${esc(c.jefe?.nombre||"sin asignar")} · ${(c.profes||[]).length} profesores${(c.profes||[]).length?": "+esc(c.profes.map(p=>p.nombre||p.email).join(", ")):""}</p></div>`).join("") || '<p class="mut">Sin cursos todavía.</p>'}</div>`;
 }
 function admCheck(){
  return ["f","d"].map(t=>`<h2 class="sec ${t}">${t=="f"?"Fortalezas":"Debilidades"}</h2>
- <div class="cols">${S.ce[t].map((Ar,ai)=>`<div class="card"><label>Nombre del área<input data-an="${t}|${ai}" value="${esc(Ar.nombre)}"></label><label>Elementos (uno por línea)<textarea data-ai="${t}|${ai}" rows="${Math.max(5,Ar.items.length+1)}">${esc(Ar.items.join("\n"))}</textarea></label>
- <div class="row" style="justify-content:space-between"><span><button class="btn ghost sm" data-amv="${t}|${ai}|-1" aria-label="Subir">↑</button> <button class="btn ghost sm" data-amv="${t}|${ai}|1" aria-label="Bajar">↓</button></span><button class="lnk red" data-adel="${t}|${ai}">Quitar área</button></div></div>`).join("")}</div>
+ <div class="olist ${t}">${S.ce[t].map((Ar,ai)=>`<div class="card" data-mk="a${t}${ai}"><div class="ordh"><span class="num">${ai+1}</span><b>${esc(Ar.nombre)}</b><span class="ord"><button class="btn ghost sm" data-amv="${t}|${ai}|-1" aria-label="Subir" ${ai==0?"disabled":""}>↑</button><button class="btn ghost sm" data-amv="${t}|${ai}|1" aria-label="Bajar" ${ai==S.ce[t].length-1?"disabled":""}>↓</button></span></div><label>Nombre del área<input data-an="${t}|${ai}" value="${esc(Ar.nombre)}"></label><label>Elementos (uno por línea)<textarea data-ai="${t}|${ai}" rows="${Math.max(5,Ar.items.length+1)}">${esc(Ar.items.join("\n"))}</textarea></label>
+ <div class="row" style="justify-content:flex-end"><button class="lnk red" data-adel="${t}|${ai}">Quitar área</button></div></div>`).join("")}</div>
  <button class="btn ghost" data-aadd="${t}">+ Agregar área</button>`).join("") + `<div class="sticky"><button class="btn big" data-act="saveCfg">Guardar checklist</button></div>`;
 }
 function admTextos(){
  return `<div class="card"><h3>Página</h3><label>Título<input data-ct="titulo" value="${esc(S.ce.titulo)}"></label><label>Texto de bienvenida<textarea data-ct="subtitulo">${esc(S.ce.subtitulo)}</textarea></label></div>
  <h2 class="sec">Secciones para escribir</h2><p class="mut">Aparecen en la pestaña Notas de cada curso.</p>
- ${S.ce.textos.map((T,i)=>`<div class="card"><label>Título<input data-tt="${i}" value="${esc(T.titulo)}"></label><label>Texto de ayuda<input data-th="${i}" value="${esc(T.ayuda||"")}"></label><div class="row" style="justify-content:space-between"><span><button class="btn ghost sm" data-tmv="${i}|-1" aria-label="Subir">↑</button> <button class="btn ghost sm" data-tmv="${i}|1" aria-label="Bajar">↓</button></span><button class="lnk red" data-tdel="${i}">Quitar sección</button></div></div>`).join("")}
+ <div class="olist">${S.ce.textos.map((T,i)=>`<div class="card" data-mk="t${i}"><div class="ordh"><span class="num">${i+1}</span><b>${esc(T.titulo)}</b><span class="ord"><button class="btn ghost sm" data-tmv="${i}|-1" aria-label="Subir" ${i==0?"disabled":""}>↑</button><button class="btn ghost sm" data-tmv="${i}|1" aria-label="Bajar" ${i==S.ce.textos.length-1?"disabled":""}>↓</button></span></div><label>Título<input data-tt="${i}" value="${esc(T.titulo)}"></label><label>Texto de ayuda<input data-th="${i}" value="${esc(T.ayuda||"")}"></label><div class="row" style="justify-content:flex-end"><button class="lnk red" data-tdel="${i}">Quitar sección</button></div></div>`).join("")}</div>
  <button class="btn ghost" data-act="tadd">+ Agregar sección</button><div class="sticky"><button class="btn big" data-act="saveCfg">Guardar cambios</button></div>`;
 }
 function admMemb(){
@@ -974,10 +984,11 @@ async function delCurso(id){
  syncHist(b);
  try { await b.commit(); toast("Curso borrado"); render(); } catch(e){ toast("Error: "+e.code); }
 }
-async function moveCurso(i){
+function flash(mk){ requestAnimationFrame(()=>{ const el=app.querySelector(`[data-mk="${mk}"]`); if(!el) return; el.scrollIntoView({block:"nearest",behavior:"smooth"}); el.classList.add("moved"); }); }
+async function moveCurso(i,mv){
  if (i<1 || i>=S.cursos.length) return; const a=S.cursos[i-1], c=S.cursos[i]; S.cursos[i-1]=c; S.cursos[i]=a;
  S.cursos.forEach((x,k)=>x.orden=k); const b=writeBatch(db); S.cursos.forEach(x=>b.set(doc(db,"cursos",x.id),{orden:x.orden},{merge:true})); syncCursos(b);
- render(); try { await b.commit(); } catch(e){ toast("Error: "+e.code); }
+ render(); if (mv) flash("c"+mv); try { await b.commit(); } catch(e){ toast("Error: "+e.code); }
 }
 const CFG_KEYS = ["f","d","textos","logo","titulo","subtitulo","colegio","direccion","lema"];
 function cambiosCfg(a,c){
@@ -1047,7 +1058,7 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-ec"))) { if ($("#eUtp")) S.ed.utp=$("#eUtp").checked; if ($("#eNom")) S.ed.nombre=$("#eNom").value; if ($("#eMail")) S.ed.email=$("#eMail").value; if ($("#eJefe")) S.ed.jefe=$("#eJefe").value;
   const a=S.ed.cursos, on=!a.includes(v); if(on) a.push(v); else a.splice(a.indexOf(v),1);
   const c=e.target.closest(".chip"); c.setAttribute("aria-pressed",on); c.querySelector(".bx").textContent=on?"✓":""; return; }
- if ((v=g("data-up"))) return moveCurso(+v);
+ if ((v=g("data-up"))) { const card=e.target.closest("[data-mk]"); return moveCurso(+v, card?.dataset.mk.slice(1)); }
  if ((v=g("data-delc"))) return delCurso(v);
  if ((v=g("data-restore"))) return restaurar(v);
  if ((v=g("data-papdel"))) { if (!await ask("Vas a descartar esta copia de la papelera. Ya no se podrá restaurar.","Sí, descartar")) return; try { await deleteDoc(doc(db,"papelera",v)); S.pap=S.pap.filter(x=>x._id!=v); render(); } catch(err){ toast("Error: "+err.code); } return; }
@@ -1055,9 +1066,9 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-pab"))) { const [i,o]=v.split("|"); S.pe[+i].abierto=o=="1"; return render(); }
  if ((v=g("data-aadd"))) { S.ce[v].push({id:rid(),nombre:"Nueva área",items:[]}); return render(); }
  if ((v=g("data-adel"))) { const [t,ai]=v.split("|"); if (!await ask(`Vas a quitar el área "${S.ce[t][ai].nombre}" con sus ${S.ce[t][ai].items.length} elementos.\n\nSe aplica al tocar Guardar checklist.`,"Sí, quitar")) return; S.ce[t].splice(+ai,1); return render(); }
- if ((v=g("data-amv"))) { const [t,ai,d]=v.split("|"), i=+ai, j=i+ +d, L=S.ce[t]; if (j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; return render(); }
+ if ((v=g("data-amv"))) { const [t,ai,d]=v.split("|"), i=+ai, j=i+ +d, L=S.ce[t]; if (j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; render(); return flash("a"+t+j); }
  if ((v=g("data-tdel"))) { if (!await ask(`Vas a quitar la sección "${S.ce.textos[v].titulo}".\n\nLo que los profesores escribieron ahí dejará de mostrarse en los informes. Se aplica al tocar Guardar.`,"Sí, quitar")) return; S.ce.textos.splice(+v,1); return render(); }
- if ((v=g("data-tmv"))) { const [a,d]=v.split("|").map(Number), j=a+d, L=S.ce.textos; if (j<0||j>=L.length) return; [L[a],L[j]]=[L[j],L[a]]; return render(); }
+ if ((v=g("data-tmv"))) { const [a,d]=v.split("|").map(Number), j=a+d, L=S.ce.textos; if (j<0||j>=L.length) return; [L[a],L[j]]=[L[j],L[a]]; render(); return flash("t"+j); }
  if ((v=g("data-delent"))) { if (!await ask(multiPer()?"Vas a borrar esta respuesta del profesor en TODOS los periodos del año (checklist y comentarios).\n\nQueda una copia en la papelera del administrador principal.":"Vas a borrar esta respuesta del profesor (checklist y comentarios).\n\nQueda una copia en la papelera del administrador principal.")) return;
   try { const sn=await getDoc(doc(db,"entradas",v)); const b=writeBatch(db); if (sn.exists()) { const d=sn.data(); papel(b,"respuesta",`Borró la respuesta de ${d.nombre||d.email} en ${cname(d.curso)} ${d.anio}`,[{col:"entradas",id:v,data:d}]); } b.delete(doc(db,"entradas",v)); await b.commit(); S.vents=S.vents.filter(x=>x._id!=v); toast("Respuesta borrada"); render(); } catch(err){ toast("Error: "+err.code); } return; }
  if ((v=g("data-deladm"))) { if (!await ask(`Vas a quitar a ${v} como administrador.\n\nYa no podrá editar la plataforma.`,"Sí, quitar")) return;
