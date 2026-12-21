@@ -290,6 +290,7 @@ function rolTxt(){
 }
 async function go(v){
  if (saveT) await saveEntry(); if (resT) await saveRes();
+ LS.set("tc-view", v);
  if (v=="jefe") return openJefe(); if (v=="admin") { await openAdmin(); return render(); }
  if (v=="stats") return openStats(); if (v=="hist") { S.view="hist"; return render(); } if (v=="utp") { S.view="utp"; S.ucur=null; return render(); }
  S.view=v; render();
@@ -335,7 +336,9 @@ async function onUser(u){
  await loadBase();
  const first = tabs()[0]?.[0];
  if (!first) { S.view="home"; return render(); }
- return go(first);
+ const last = LS.get("tc-view"), sub = LS.get("tc-sub");
+ if (sub && SUBS.some(([k])=>k==sub) && (sub!="papelera"||S.isSuper)) S.sub = sub;
+ return go(tabs().some(([k])=>k==last) ? last : first);
 }
 
 async function loadBase(){
@@ -1056,7 +1059,7 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-cdel"))) { const [ai,i]=v.split("|").map(Number), Ar=S.cfg[S.tab][ai], arr=S.entry.custom[S.tab][Ar.id];
   if (!await ask(`¿Quitar "${arr[i]}"?`,"Sí, quitar")) return; arr.splice(i,1); render(); return queueSave(); }
  if ((v=g("data-addbtn"))) return addCustom(+v);
- if ((v=g("data-sub"))) { if (S.sub=="asig" && v!="asig" && S.mxCh?.size && !await ask("Tienes asignaciones sin guardar. ¿Salir sin guardar?")) return; S.sub=v; S.openP=null; S.pe=null; if (v=="papelera") S.pap=undefined; if (v=="asig") mxInit(); if (["check","textos","memb"].includes(v)) S.ce=clone(S.cfg); return render(); }
+ if ((v=g("data-sub"))) { if (S.sub=="asig" && v!="asig" && S.mxCh?.size && !await ask("Tienes asignaciones sin guardar. ¿Salir sin guardar?")) return; S.sub=v; LS.set("tc-sub",v); S.openP=null; S.pe=null; if (v=="papelera") S.pap=undefined; if (v=="asig") mxInit(); if (["check","textos","memb"].includes(v)) S.ce=clone(S.cfg); return render(); }
  if ((v=g("data-openp"))) { const p=S.profes.find(x=>x.email==v); S.openP=v; S.ed={nombre:p.nombre||"",email:p.email,cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp}; render(); return app.querySelector(".item.fold")?.scrollIntoView({block:"start"}); }
  if ((v=g("data-ec"))) { if ($("#eUtp")) S.ed.utp=$("#eUtp").checked; if ($("#eNom")) S.ed.nombre=$("#eNom").value; if ($("#eMail")) S.ed.email=$("#eMail").value; if ($("#eJefe")) S.ed.jefe=$("#eJefe").value;
   const a=S.ed.cursos, on=!a.includes(v); if(on) a.push(v); else a.splice(a.indexOf(v),1);
