@@ -578,7 +578,7 @@ function admProf(){
  return `${S.openP=="__new" ? profEditor({email:"",nuevo:1}) : `<button class="btn big" data-act="newP" style="margin-bottom:12px">+ Agregar profesor</button>`}
  <details class="card" ${S.bulkOpen?"open":""}><summary style="font-weight:800;cursor:pointer;min-height:28px">Subir lista desde Excel o Word</summary>
  <p class="mut">Copia desde Excel o Word las columnas <b>Nombre</b> y <b>Correo</b> y pégalas aquí. Después asignas los cursos marcando casillas en <b>Asignar cursos</b>.</p>
- <textarea id="bulkP" rows="6" placeholder="María Pérez&#9;maria.perez@${DOMINIO}&#10;Juan Soto&#9;juan.soto@${DOMINIO}"></textarea>
+ <textarea id="bulkP" rows="6" placeholder="María Pérez&#9;mariaperez.cal@${DOMINIO}&#10;Juan Soto&#9;juansoto.cal@${DOMINIO}"></textarea>
  <div class="row"><label class="btn ghost file" style="display:grid;place-items:center;margin:0">Elegir archivo .csv<input type="file" id="csvP" accept=".csv,.txt,.tsv"></label><button class="btn" data-act="bulkP">Cargar profesores</button></div>
  ${S.bulkRes?`<div class="card" style="margin:12px 0 0;background:var(--soft)">${S.bulkRes}</div>`:""}</details>
  <input id="qP" placeholder="Buscar profesor (${S.profes.length})" value="${esc(S.qP||"")}" aria-label="Buscar profesor">
@@ -587,7 +587,7 @@ function admProf(){
 }
 function profEditor(p){
  const ed=S.ed, jefeDeOtro=id=>S.profes.find(x=>x.email!=p.email&&x.jefeDe.includes(id));
- return `<div class="card">${p.nuevo?'<h3>Nuevo profesor</h3>':""}<label>Nombre<input id="eNom" value="${esc(ed.nombre)}"></label>${p.nuevo?`<label>Correo institucional<input id="eMail" type="email" inputmode="email" autocomplete="off" placeholder="nombre@${DOMINIO}" value="${esc(ed.email||"")}"></label>`:`<p class="mut" style="margin:0">${esc(p.email)}</p>`}
+ return `<div class="card">${p.nuevo?'<h3>Nuevo profesor</h3>':""}<label>Nombre<input id="eNom" value="${esc(ed.nombre)}"></label>${p.nuevo?`<label>Correo institucional<input id="eMail" type="email" inputmode="email" autocomplete="off" placeholder="nombreapellido.cal@${DOMINIO}" value="${esc(ed.email||"")}"></label>`:`<p class="mut" style="margin:0">${esc(p.email)}</p>`}
  <label>Profesor jefe de<select id="eJefe"><option value="">Ninguno</option>${S.cursos.map(c=>{const o=jefeDeOtro(c.id);return `<option value="${esc(c.id)}" ${ed.jefe==c.id?"selected":""}>${esc(c.nombre)}${o?" (ahora: "+esc(o.nombre||o.email)+")":""}</option>`}).join("")}</select></label>
  <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="eUtp" ${ed.utp?"checked":""} style="width:22px;height:22px;accent-color:var(--main)"> Jefe UTP <span class="mut" style="font-weight:400">(ve todos los cursos)</span></label>
  <b>Cursos donde hace clases</b><p class="mut" style="margin:2px 0 8px">Toca para marcar o desmarcar.</p>
@@ -695,7 +695,7 @@ function admVer(){
 function admAdmins(){
  return `<div class="card"><b>Administrador principal</b><p class="mut" style="margin:4px 0 0">${esc(SUPER.join(", "))}</p></div>
  ${S.admins.map(a=>`<div class="card row" style="margin-top:0"><span style="flex:1">${esc(a)}</span>${S.isSuper?`<button class="btn red sm" data-deladm="${esc(a)}">Quitar</button>`:""}</div>`).join("")}
- ${S.isSuper?`<div class="card"><h3>Agregar administrador</h3><p class="mut" style="margin-top:0">Un administrador puede hacer todo lo mismo que tú: profesores, cursos, checklist, membrete, años, ver e imprimir todos los informes y estadísticas. Lo único que no puede es agregar o quitar administradores. Si además es profesor, también escribe en sus cursos.</p><div class="row" style="margin:0"><input id="newAdm" type="email" placeholder="correo@${DOMINIO}"><button class="btn" data-act="addAdm">Agregar</button></div></div>`:'<p class="mut">Solo el administrador principal puede agregar o quitar administradores.</p>'}`;
+ ${S.isSuper?`<div class="card"><h3>Agregar administrador</h3><p class="mut" style="margin-top:0">Un administrador puede hacer todo lo mismo que tú: profesores, cursos, checklist, membrete, años, ver e imprimir todos los informes y estadísticas. Lo único que no puede es agregar o quitar administradores. Si además es profesor, también escribe en sus cursos.</p><div class="row" style="margin:0"><input id="newAdm" type="email" placeholder="nombreapellido.cal@${DOMINIO}"><button class="btn" data-act="addAdm">Agregar</button></div></div>`:'<p class="mut">Solo el administrador principal puede agregar o quitar administradores.</p>'}`;
 }
 
 /* --- acciones admin --- */
