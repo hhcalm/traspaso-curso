@@ -121,10 +121,13 @@ table.stack th,table.stack td{text-align:left;padding:7px 6px;border-bottom:1px 
 .logoPrev img{max-height:70px;max-width:120px}
 #print{display:none}
 @media print{
- @page{size:A4;margin:15mm 18mm 20mm}
+ @page{size:A4;margin:0}
  html,body{background:#fff!important;color:#000!important}
  header,main,#toast,dialog{display:none!important}
- #print{display:block;font:10.5pt/1.45 Arial,Helvetica,sans-serif;color:#000}
+ #print{display:block;font:10.5pt/1.45 Arial,Helvetica,sans-serif;color:#000;padding:0 18mm}
+ #print table.pg{border:0;margin:0}
+ #print .pg>thead>tr>td,#print .pg>tbody>tr>td,#print .pg>tfoot>tr>td{border:0;padding:0}
+ #print .pg>tbody>tr{break-inside:auto}
  #print .pm{display:flex;align-items:center;gap:12px;padding-bottom:8px;border-bottom:1.5pt solid #1d3c6e}
  #print .pm img{height:58px;width:auto}
  #print .pm .nm{font-size:12pt;font-weight:700;letter-spacing:.3px}
@@ -143,7 +146,7 @@ table.stack th,table.stack td{text-align:left;padding:7px 6px;border-bottom:1px 
  #print .cm{margin:2px 0 4px;font-size:10pt}
  #print .firmas{display:flex;justify-content:space-between;gap:24px;margin-top:60px;break-inside:avoid}
  #print .firmas div{flex:1;text-align:center;border-top:.75pt solid #000;padding-top:4px;font-size:9.5pt}
- #print .ft{position:fixed;bottom:-12mm;left:0;right:0;text-align:center;font-size:8pt;color:#666}
+ #print .ft{position:fixed;bottom:8mm;left:0;right:0;text-align:center;font-size:8pt;color:#666}
 }
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -666,7 +669,7 @@ function printRep(cid, ents, y=ANIO()){
  const c=S.cursos.find(x=>x.id==cid)||{}, jf=c.hist?.[y]||(y==ANIO()?c.jefe:null), K=S.cfg, R=["I","II","III","IV","V","VI","VII","VIII","IX","X"], N=ents.length;
  const fecha=new Date().toLocaleDateString("es-CL",{day:"numeric",month:"long",year:"numeric"});
  let h=`<div class="pm"><img src="${esc(K.logo||LOGO_A)}" alt=""><div><div class="nm">${esc((K.colegio||"").toUpperCase())}</div>${K.direccion?`<div class="dr">${esc(K.direccion)}</div>`:""}${K.lema?`<div class="lm">“${esc(K.lema)}”</div>`:""}</div></div>
- <h1>Informe de traspaso de jefatura de curso</h1><p class="sb">Fortalezas, habilidades y aspectos a trabajar del curso</p>
+ <h1>Informe de traspaso de jefatura de curso</h1>
  <h2>${R[0]}. Antecedentes generales</h2><table class="dt"><tr><td>Curso</td><td>${esc(cname(cid))}</td></tr><tr><td>Año escolar</td><td>${y}</td></tr><tr><td>Profesor(a) jefe</td><td>${esc(jf?.nombre||"—")}</td></tr><tr><td>Docentes que informan</td><td>${N}${N?": "+esc(ents.map(e=>e.nombre||e.email).join(", ")):""}</td></tr><tr><td>Fecha de emisión</td><td>Lota, ${esc(fecha)}</td></tr></table>`;
  let k=1;
  for (const [t,tl] of [["f","Fortalezas y habilidades del curso"],["d","Debilidades y aspectos a trabajar"]]){
@@ -680,7 +683,7 @@ function printRep(cid, ents, y=ANIO()){
  { const rs=(S.res[rk(y,cid)]||[]).filter(r=>(r.texto||"").trim()); if (rs.length) h+=`<h2>${R[k++]||k}. Perspectiva de la Unidad Técnico Pedagógica</h2>${rs.map(r=>`<p class="cm"><b>${esc(r.nombre||r.email)}:</b> ${esc(r.texto.trim())}</p>`).join("")}`; }
  h+=`<div class="firmas"><div>Profesor(a) jefe saliente<br>${esc(jf?.nombre||"")}</div><div>Profesor(a) jefe entrante</div><div>Jefe(a) UTP</div></div>
  <div class="ft">${esc(K.colegio)} · Informe de traspaso ${esc(cname(cid))} ${y} · Documento de uso interno y confidencial</div>`;
- $("#print").innerHTML=h;
+ $("#print").innerHTML='<table class="pg"><thead><tr><td><div style="height:14mm"></div></td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody><tfoot><tr><td><div style="height:18mm"></div></td></tr></tfoot></table>';
  const img=$("#print img"), go=()=>setTimeout(()=>{ try{ window.print(); }catch(e){ toast("Tu navegador no permite imprimir desde aquí"); } },150);
  if (img && !img.complete) { img.onload=go; img.onerror=go; } else go();
 }
