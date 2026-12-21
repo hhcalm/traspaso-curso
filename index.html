@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f5c5a">
+<meta name="theme-color" content="#003a70">
 <title>Traspaso de curso</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f3f8f6,#0e1716);--card:light-dark(#fff,#132120);--ink:light-dark(#1d1b16,#eef3f1);--mut:light-dark(#5d6461,#a6b3af);--main:light-dark(#0f5c5a,#1f8a86);--soft:light-dark(#e2f0ec,#15302d);--line:light-dark(#d6e3df,#26403c);--acc:light-dark(#d9482a,#ff7a5c);--accsoft:light-dark(#fdebe6,#3a1d16)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0c1320);--card:light-dark(#fff,#131d2d);--ink:light-dark(#141b26,#eef2f8);--mut:light-dark(#5a6475,#a3afc2);--main:light-dark(#003a70,#5a92d6);--soft:light-dark(#e5edf7,#16263d);--line:light-dark(#d4dceb,#26364f);--acc:light-dark(#c8402a,#ff7a5c);--accsoft:light-dark(#fcebe7,#3a1d16);--gold:#ffb81c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
@@ -18,19 +18,19 @@ input,textarea,select{font-size:16px;width:100%;border:1.5px solid var(--line);b
 textarea{min-height:90px;resize:vertical}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-header{background:var(--main);color:#fff;position:sticky;top:0;z-index:9;padding-top:env(safe-area-inset-top)}
+header{background:#003a70;color:#fff;position:sticky;top:0;z-index:9;padding-top:env(safe-area-inset-top);border-bottom:3px solid var(--gold)}
 .wrap{max-width:1100px;margin:0 auto;padding-inline:16px}
 .hd{display:flex;justify-content:space-between;align-items:center;min-height:56px;gap:10px}
-.brand{display:flex;align-items:center;gap:10px;min-width:0}
-.lg{flex:none;width:38px;height:38px;border-radius:9px;background:#fff;display:grid;place-items:center;overflow:hidden;color:#0f5c5a;font-weight:900;font-size:13px}
-.lg img{max-width:34px;max-height:34px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;background:none;border:0;color:inherit;padding:0;text-align:start;cursor:pointer}
+.lg{flex:none;width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;overflow:hidden;color:#003a70;font-weight:900;font-size:13px}
+.lg img{max-width:26px;max-height:26px;margin-top:-1px}
 .brand div{min-width:0;line-height:1.15}
 .brand b,.brand small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand b{font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:.2px}
 .brand small{font-size:12.5px;opacity:.85}
 .um{position:relative;flex:none}
 .umb{display:flex;align-items:center;gap:8px;min-height:44px;background:rgba(255,255,255,.14);border:0;border-radius:99px;padding:4px 12px 4px 4px;color:#fff;font-weight:800;max-width:46vw}
-.umb .av{flex:none;width:32px;height:32px;border-radius:50%;background:#fff;color:#0f5c5a;display:grid;place-items:center;font-size:13px;font-weight:900}
+.umb .av{flex:none;width:32px;height:32px;border-radius:50%;background:#fff;color:#003a70;display:grid;place-items:center;font-size:13px;font-weight:900}
 .umb span.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .menu{position:absolute;right:0;top:calc(100% + 6px);width:250px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.2);padding:12px;z-index:30}
 .menu p{margin:0 0 10px;font-size:14px;overflow-wrap:anywhere}
@@ -40,8 +40,8 @@ header{background:var(--main);color:#fff;position:sticky;top:0;z-index:9;padding
 .menu .out{width:100%}
 @media(max-width:420px){.umb span.nm{display:none}.umb{padding:4px}}
 #nav{display:flex;gap:4px;overflow-x:auto}
-#nav button{flex:1;min-height:44px;background:none;border:0;color:rgba(255,255,255,.75);font-weight:800;border-bottom:3px solid transparent;white-space:nowrap;padding:0 8px}
-#nav button[aria-selected=true]{color:#fff;border-color:#fff}
+#nav button{flex:1 0 auto;min-height:44px;background:none;border:0;color:rgba(255,255,255,.75);font-weight:800;border-bottom:3px solid transparent;white-space:nowrap;padding:0 12px}
+#nav button[aria-selected=true]{color:#fff;border-color:var(--gold)}
 main{padding-top:16px;padding-bottom:90px}
 .h{font-size:clamp(28px,7vw,40px);line-height:1.05;margin:4px 0 6px;font-weight:900}
 .mut{color:var(--mut);font-size:15px}
@@ -149,7 +149,7 @@ table.stack th,table.stack td{text-align:left;padding:7px 6px;border-bottom:1px 
 </head>
 <body>
 <header>
- <div class="wrap hd"><div class="brand"><span class="lg" id="hLogo">CAL</span><div><b id="hCol">Colegio Adventista de Lota</b><small id="ttl">Traspaso de curso</small></div></div><div class="um" id="who"></div></div>
+ <div class="wrap hd"><button class="brand" data-act="home" aria-label="Ir al inicio"><span class="lg" id="hLogo"></span><div><b id="hCol">Colegio Adventista de Lota</b><small id="ttl">Traspaso de curso</small></div></button><div class="um" id="who"></div></div>
  <nav id="nav" class="wrap"></nav>
 </header>
 <main id="app" class="wrap"><p class="mut">Cargando…</p></main>
@@ -173,6 +173,7 @@ const firebaseConfig = {
 };
 /* ====== 2) Administrador principal y dominio de los profesores ====== */
 const SUPER = ["adminheraldoabdi@gmail.com"];
+const LOGO_A = "data:image/svg+xml,"+encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-0 -20 343 343\"><path fill=\"#003a70\" fill-rule=\"evenodd\" d=\"M106 227 59 241 28 258 16 269 10 277 0 302 46 294 89 290ZM229 197 251 284 254 290 282 292 342 302 292 176 263 188ZM311 113 297 131 281 142 268 148 210 165 90 193 54 206 39 214 23 228 14 245 12 261 26 246 39 237 50 231 73 222 96 215 228 182 280 165 297 155 307 144 312 131ZM297 83 291 93 280 104 269 111 253 118 201 133 92 157 52 171 40 178 33 185 28 197 28 208 34 202 46 194 75 182 119 170 137 167 208 150 245 140 264 133 282 123 292 113 298 99ZM47 162 51 158 67 150 90 142 134 131 202 117 253 101 269 93 277 86 283 74 283 64 282 63 278 69 267 79 256 84 223 1 179 0 204 101 201 103 135 117 134 115 164 0 120 0 67 134 64 138 58 141 50 149Z\"/></svg>");
 const DOMINIO = "educacionadventista.cl";
 
 const $ = s => document.querySelector(s), app = $("#app");
@@ -189,6 +190,8 @@ const DEF = {
  direccion: "Carlos Cousiño Nº 154, Lota Alto – Lota",
  lema: "Más que enseñanza",
  logo: "",
+ anio: new Date().getFullYear(),
+ anios: [new Date().getFullYear()],
  f: [
   A("Convivencia y clima", ["Buen clima de curso","Compañerismo y apoyo entre pares","Resuelven conflictos dialogando","Incluyen a compañeros nuevos","Respetan normas de convivencia","Buena relación con los profesores"]),
   A("Rendimiento académico", ["Buen rendimiento general","Destacan en Lenguaje","Destacan en Matemática","Destacan en Ciencias","Buena comprensión lectora","Curiosidad por aprender"]),
@@ -224,6 +227,9 @@ function ask(m){return new Promise(r=>{$("#dlgMsg").textContent=m;const d=$("#dl
 const slug = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || rid();
 const cname = id => S.cursos.find(c=>c.id==id)?.nombre || "(curso eliminado)";
 const jefeDe = () => S.prof?.jefeDe || [];
+const ANIO = () => S.cfg.anio;
+const rk = (y,cid) => y+"|"+cid;
+const yearSel = (id,val) => `<label>Año escolar<select id="${id}">${[...S.cfg.anios].reverse().map(y=>`<option value="${y}" ${y==val?"selected":""}>${y}${y==ANIO()?" (actual)":""}</option>`).join("")}</select></label>`;
 const isUTP = () => !!S.prof?.utp;
 const canStats = () => S.isAdmin || isUTP() || jefeDe().length>0;
 function tabs(){
@@ -232,6 +238,7 @@ function tabs(){
  if (S.prof && jefeDe().length) it.push(["jefe","Jefatura"]);
  if (isUTP()) it.push(["utp","Cursos"]);
  if (canStats()) it.push(["stats","Estadísticas"]);
+ if (S.isAdmin || isUTP()) it.push(["hist","Historial"]);
  if (S.isAdmin) it.push(["admin","Administración"]);
  return it;
 }
@@ -243,24 +250,24 @@ function rolTxt(){
 async function go(v){
  if (saveT) await saveEntry(); if (resT) await saveRes();
  if (v=="jefe") return openJefe(); if (v=="admin") { await openAdmin(); return render(); }
- if (v=="stats") return openStats(); if (v=="utp") { S.view="utp"; S.ucur=null; return render(); }
+ if (v=="stats") return openStats(); if (v=="hist") { S.view="hist"; return render(); } if (v=="utp") { S.view="utp"; S.ucur=null; return render(); }
  S.view=v; render();
 }
 const misCursos = () => uniq([...(S.prof?.cursos||[]), ...jefeDe()]).filter(id=>S.cursos.some(c=>c.id==id)).sort((a,b)=>ord(a)-ord(b));
 const ord = id => S.cursos.find(c=>c.id==id)?.orden ?? 999;
-const normCfg = c => ({titulo:c.titulo||DEF.titulo, subtitulo:c.subtitulo??DEF.subtitulo, colegio:c.colegio??DEF.colegio, direccion:c.direccion??DEF.direccion, lema:c.lema??DEF.lema, logo:c.logo||"", f:c.f||[], d:c.d||[], textos:c.textos||[]});
+const normCfg = c => ({titulo:c.titulo||DEF.titulo, subtitulo:c.subtitulo??DEF.subtitulo, colegio:c.colegio??DEF.colegio, direccion:c.direccion??DEF.direccion, lema:c.lema??DEF.lema, logo:c.logo||"", anio:+c.anio||new Date().getFullYear(), anios:(c.anios&&c.anios.length?c.anios:[+c.anio||new Date().getFullYear()]).map(Number).sort(), f:c.f||[], d:c.d||[], textos:c.textos||[]});
 
 const LS = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const theme = () => LS.get("tc-theme") || "system";
 function applyTheme(t){ const r=document.documentElement; if(t=="light"||t=="dark") r.dataset.theme=t; else delete r.dataset.theme; }
 function brand(c){
  $("#hCol").textContent = c.colegio || "";
- $("#ttl").textContent = c.titulo || "";
+ $("#ttl").textContent = (c.titulo || "") + (c.anio ? " · " + c.anio : "");
  document.title = c.titulo || "Traspaso de curso";
- $("#hLogo").innerHTML = c.logo ? `<img src="${esc(c.logo)}" alt="">` : esc((c.colegio||"").split(/\s+/).filter(w=>w.length>2).map(w=>w[0]).join("").slice(0,3).toUpperCase());
+ $("#hLogo").innerHTML = `<img src="${esc(c.logo||LOGO_A)}" alt="">`;
 }
 applyTheme(theme());
-{ const b=LS.get("tc-brand"); if(b) Object.assign(S.cfg,{colegio:b.colegio??S.cfg.colegio,logo:b.logo||"",titulo:b.titulo||S.cfg.titulo}); brand(S.cfg); }
+{ const b=LS.get("tc-brand"); if(b) Object.assign(S.cfg,{colegio:b.colegio??S.cfg.colegio,logo:b.logo||"",titulo:b.titulo||S.cfg.titulo,anio:b.anio||S.cfg.anio}); brand(S.cfg); }
 
 /* ---------- arranque ---------- */
 if (firebaseConfig.apiKey.startsWith("PEGAR")) {
@@ -301,7 +308,7 @@ async function loadCfg(){
  const c = await getDoc(doc(db,"config","app"));
  if (c.exists()) S.cfg = normCfg(c.data());
  else { S.cfg = clone(DEF); if (S.isAdmin) await setDoc(doc(db,"config","app"), S.cfg); }
- LS.set("tc-brand",{colegio:S.cfg.colegio,logo:S.cfg.logo,titulo:S.cfg.titulo});
+ LS.set("tc-brand",{colegio:S.cfg.colegio,logo:S.cfg.logo,titulo:S.cfg.titulo,anio:S.cfg.anio});
 }
 
 async function login(){
@@ -337,6 +344,7 @@ function render(){
  else if (v=="admin") viewAdmin();
  else if (v=="utp") viewUTP();
  else if (v=="stats") viewStats();
+ else if (v=="hist") viewHist();
 }
 
 function chip(on, txt, attr, x){return `<button class="chip" ${attr} aria-pressed="${on}"><span class="bx">${on?"✓":""}</span>${esc(txt)}${x?'<span class="x" aria-label="Quitar">×</span>':""}</button>`}
@@ -348,11 +356,11 @@ function viewHome(){
 }
 
 /* ---------- profesor: escribir en un curso ---------- */
-const blankEntry = () => ({curso:S.cur, email:S.email, nombre:S.prof.nombre||S.email, sel:{f:{},d:{}}, custom:{f:{},d:{}}, notes:{f:{},d:{}}, txt:{}});
+const blankEntry = () => ({anio:ANIO(), curso:S.cur, email:S.email, nombre:S.prof.nombre||S.email, sel:{f:{},d:{}}, custom:{f:{},d:{}}, notes:{f:{},d:{}}, txt:{}});
 async function openCurso(id){
  S.cur = id; S.tab = "f"; S.view = "edit"; app.innerHTML = `<p class="mut">Cargando…</p>`;
  try {
-  const q = await getDocs(query(collection(db,"entradas"), where("email","==",S.email), where("curso","==",id)));
+  const q = await getDocs(query(collection(db,"entradas"), where("email","==",S.email), where("curso","==",id), where("anio","==",ANIO())));
   const e = q.docs[0]?.data(), b = blankEntry();
   S.entry = e ? {...b, ...e, sel:{...b.sel,...e.sel}, custom:{...b.custom,...e.custom}, notes:{...b.notes,...e.notes}, txt:e.txt||{}} : b;
  } catch(err) { S.entry = blankEntry(); toast("No se pudo cargar lo guardado"); }
@@ -377,13 +385,13 @@ function queueSave(){ const st=$("#st"); if(st) st.textContent="Guardando…"; c
 async function saveEntry(){
  clearTimeout(saveT); saveT=null;
  const E = S.entry;
- try { await setDoc(doc(db,"entradas",E.curso+"__"+S.email), {...E, email:S.email, nombre:S.prof.nombre||S.email, updatedAt:serverTimestamp()}); const st=$("#st"); if(st) st.textContent="Guardado ✓"; }
+ try { await setDoc(doc(db,"entradas",E.anio+"__"+E.curso+"__"+S.email), {...E, email:S.email, nombre:S.prof.nombre||S.email, updatedAt:serverTimestamp()}); const st=$("#st"); if(st) st.textContent="Guardado ✓"; }
  catch(e){ toast("No se pudo guardar. Revisa tu conexión."); const st=$("#st"); if(st) st.textContent="Sin guardar"; }
 }
 
 /* ---------- resumen (jefe y admin) ---------- */
-async function loadEnts(cid){
- const q = await getDocs(query(collection(db,"entradas"), where("curso","==",cid)));
+async function loadEnts(cid, y=ANIO()){
+ const q = await getDocs(query(collection(db,"entradas"), where("curso","==",cid), where("anio","==",y)));
  return q.docs.map(d=>({_id:d.id,...d.data()})).sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||""));
 }
 function aggArea(t,Ar,ents){
@@ -392,12 +400,12 @@ function aggArea(t,Ar,ents){
  return {rows:[...m].map(([txt,n])=>({txt,n})).sort((a,b)=>b.n.length-a.n.length),
   notes:ents.filter(e=>(e.notes?.[t]?.[Ar.id]||"").trim()).map(e=>({n:e.nombre||e.email,t:e.notes[t][Ar.id].trim()}))};
 }
-function resHTML(cid){
- const rs=(S.res[cid]||[]).filter(r=>(r.texto||"").trim()); if(!rs.length) return "";
+function resHTML(cid,y=ANIO()){
+ const rs=(S.res[rk(y,cid)]||[]).filter(r=>(r.texto||"").trim()); if(!rs.length) return "";
  return `<h2 class="sec">Perspectiva de UTP</h2><div class="card">${rs.map(r=>`<p class="nt"><b>${esc(r.nombre||r.email)}:</b> ${esc(r.texto.trim())}</p>`).join("")}</div>`;
 }
-async function loadRes(cid){ try { const q=await getDocs(query(collection(db,"resenas"),where("curso","==",cid))); S.res[cid]=q.docs.map(d=>d.data()); } catch(e){ S.res[cid]=[]; } }
-function aggHTML(cid, ents, del){
+async function loadRes(cid,y=ANIO()){ try { const q=await getDocs(query(collection(db,"resenas"),where("curso","==",cid),where("anio","==",y))); S.res[rk(y,cid)]=q.docs.map(d=>d.data()); } catch(e){ S.res[rk(y,cid)]=[]; } }
+function aggHTML(cid, ents, del, y=ANIO()){
  const c = S.cursos.find(x=>x.id==cid)||{}, asig = c.profes||[];
  const pend = asig.filter(p=>!ents.some(e=>e.email==p.email)).map(p=>p.nombre||p.email);
  let h = `<div class="card"><b>${ents.length} ${ents.length==1?"profesor ha":"profesores han"} respondido</b><p class="mut" style="margin:4px 0">${esc(ents.map(e=>e.nombre||e.email).join(", ")||"Nadie aún")}</p>${pend.length?`<p class="mut" style="margin:4px 0"><b>Pendientes:</b> ${esc(pend.join(", "))}</p>`:""}
@@ -410,10 +418,10 @@ function aggHTML(cid, ents, del){
  }
  for (const T of S.cfg.textos){ const xs=ents.filter(e=>(e.txt?.[T.id]||"").trim()); if(!xs.length) continue;
   h += `<h2 class="sec">${esc(T.titulo)}</h2><div class="card">${xs.map(e=>`<p class="nt"><b>${esc(e.nombre||e.email)}:</b> ${esc(e.txt[T.id].trim())}</p>`).join("")}</div>`; }
- return h + resHTML(cid);
+ return h + resHTML(cid,y);
 }
-function repText(cid, ents){
- const c = S.cursos.find(x=>x.id==cid)||{}, L=[`INFORME DE TRASPASO — ${cname(cid)}`, `Profesor jefe: ${c.jefe?.nombre||"—"}`, `Respondieron: ${ents.map(e=>e.nombre||e.email).join(", ")||"—"}`];
+function repText(cid, ents, y=ANIO()){
+ const c = S.cursos.find(x=>x.id==cid)||{}, jf=c.hist?.[y]||(y==ANIO()?c.jefe:null), L=[`INFORME DE TRASPASO — ${cname(cid)} — ${y}`, `Profesor jefe: ${jf?.nombre||"—"}`, `Respondieron: ${ents.map(e=>e.nombre||e.email).join(", ")||"—"}`];
  for (const [t,tl] of [["f","FORTALEZAS Y HABILIDADES"],["d","DEBILIDADES Y ASPECTOS A TRABAJAR"]]){
   L.push("",tl);
   for (const Ar of S.cfg[t]){ const g=aggArea(t,Ar,ents); if(!g.rows.length&&!g.notes.length) continue;
@@ -421,11 +429,11 @@ function repText(cid, ents){
  }
  for (const T of S.cfg.textos){ const xs=ents.filter(e=>(e.txt?.[T.id]||"").trim()); if(!xs.length) continue;
   L.push("",T.titulo.toUpperCase()); xs.forEach(e=>L.push(`  ${e.nombre||e.email}: ${e.txt[T.id].trim()}`)); }
- const rs=(S.res[cid]||[]).filter(r=>(r.texto||"").trim()); if (rs.length) { L.push("","PERSPECTIVA DE UTP"); rs.forEach(r=>L.push(`  ${r.nombre||r.email}: ${r.texto.trim()}`)); }
+ const rs=(S.res[rk(y,cid)]||[]).filter(r=>(r.texto||"").trim()); if (rs.length) { L.push("","PERSPECTIVA DE UTP"); rs.forEach(r=>L.push(`  ${r.nombre||r.email}: ${r.texto.trim()}`)); }
  return L.join("\n");
 }
-async function copyRep(cid,ents){
- try { await navigator.clipboard.writeText(repText(cid,ents)); toast("Informe copiado ✓"); }
+async function copyRep(cid,ents,y=ANIO()){
+ try { await navigator.clipboard.writeText(repText(cid,ents,y)); toast("Informe copiado ✓"); }
  catch(e){ toast("No se pudo copiar en este navegador"); }
 }
 
@@ -449,7 +457,7 @@ let resT=null;
 async function openUcur(id){
  S.view="utp"; S.ucur=id; app.innerHTML=`<p class="mut">Cargando…</p>`;
  try { [S.uents]=await Promise.all([loadEnts(id), loadRes(id)]); } catch(e){ S.uents=[]; toast("No se pudo cargar"); }
- const mine=(S.res[id]||[]).find(r=>r.email==S.email); S.myRes=mine?.texto||""; render();
+ const mine=(S.res[rk(ANIO(),id)]||[]).find(r=>r.email==S.email); S.myRes=mine?.texto||""; render();
 }
 function viewUTP(){
  if (!S.ucur) { app.innerHTML=`<h1 class="h">Cursos</h1><p class="mut">Como Jefe UTP puedes ver el informe de cada curso y dejar tu perspectiva (opcional).</p>
@@ -462,8 +470,8 @@ function viewUTP(){
 function queueRes(){ const st=$("#stR"); if(st) st.textContent="Guardando…"; clearTimeout(resT); resT=setTimeout(saveRes,800); }
 async function saveRes(){
  clearTimeout(resT); resT=null; const id=S.ucur; if(!id) return;
- const d={curso:id,email:S.email,nombre:S.prof.nombre||S.email,texto:S.myRes,updatedAt:serverTimestamp()};
- try { await setDoc(doc(db,"resenas",id+"__"+S.email), d); const L=(S.res[id]=(S.res[id]||[]).filter(r=>r.email!=S.email)); L.push(d); const st=$("#stR"); if(st) st.textContent="Guardado ✓"; }
+ const y=ANIO(), d={anio:y,curso:id,email:S.email,nombre:S.prof.nombre||S.email,texto:S.myRes,updatedAt:serverTimestamp()};
+ try { await setDoc(doc(db,"resenas",y+"__"+id+"__"+S.email), d); const L=(S.res[rk(y,id)]=(S.res[rk(y,id)]||[]).filter(r=>r.email!=S.email)); L.push(d); const st=$("#stR"); if(st) st.textContent="Guardado ✓"; }
  catch(e){ toast("No se pudo guardar la reseña"); }
 }
 
@@ -472,8 +480,8 @@ async function openStats(){
  S.view="stats"; app.innerHTML=`<p class="mut">Cargando…</p>`;
  S.stT=S.stT||"f";
  try {
-  if (S.isAdmin||isUTP()) { const q=await getDocs(collection(db,"entradas")); S.allEnts=q.docs.map(d=>d.data()); if (S.stC===undefined) S.stC=""; }
-  else { const js=jefeDe(); if(!js.includes(S.stC)) S.stC=js[0]; S.allEnts=(await Promise.all(js.map(loadEnts))).flat(); }
+  if (S.isAdmin||isUTP()) { S.sy=S.sy||ANIO(); const q=await getDocs(query(collection(db,"entradas"),where("anio","==",S.sy))); S.allEnts=q.docs.map(d=>d.data()); if (S.stC===undefined) S.stC=""; }
+  else { S.sy=ANIO(); const js=jefeDe(); if(!js.includes(S.stC)) S.stC=js[0]; S.allEnts=(await Promise.all(js.map(c=>loadEnts(c)))).flat(); }
  } catch(e){ S.allEnts=[]; toast("No se pudieron cargar las estadísticas"); }
  render();
 }
@@ -490,7 +498,7 @@ function viewStats(){
  const rows=statsCalc(ents,t), max=Math.max(1,...rows.map(r=>r.n));
  const areas=S.cfg[t].map(Ar=>({n:Ar.nombre,v:rows.filter(r=>r.area==Ar.nombre).reduce((a,r)=>a+r.n,0)})).sort((a,b)=>b.v-a.v), amax=Math.max(1,...areas.map(a=>a.v));
  const cursosR=uniq(ents.map(e=>e.curso)).length, profsR=uniq(ents.map(e=>e.email)).length;
- let h=`<h1 class="h">Estadísticas</h1>
+ let h=`<h1 class="h">Estadísticas</h1>${all&&S.cfg.anios.length>1?yearSel("syr",S.sy):""}
  <label>Curso<select id="stSel">${all?`<option value="">Todos los cursos</option>`:""}${opts.map(c=>`<option value="${esc(c.id)}" ${c.id==S.stC?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
  <div class="kp">${[[N,"respuestas"],[profsR,"profesores"],[cursosR,cursosR==1?"curso":"cursos"]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>
  <div class="tabs">${[["f","Fortalezas"],["d","Debilidades"]].map(([k,l])=>`<button data-stt="${k}" class="${k}" aria-selected="${t==k}">${l}</button>`).join("")}</div>`;
@@ -506,6 +514,35 @@ function viewStats(){
  app.innerHTML=h+`</div></div>`;
 }
 
+/* ---------- historial ---------- */
+function histMap(cid){
+ const i=S.cursos.findIndex(c=>c.id==cid), Y=ANIO();
+ return [...S.cfg.anios].filter(y=>y<=Y).sort((a,b)=>b-a).map(y=>({y, cid: S.hMode=="nivel" ? cid : S.cursos[i-(Y-y)]?.id})).filter(x=>x.cid);
+}
+async function openHist(cid){
+ S.hcur=cid; S.hdata=null; render();
+ const m=histMap(cid);
+ try { S.hdata=await Promise.all(m.map(async x=>{ const [e]=await Promise.all([loadEnts(x.cid,x.y), loadRes(x.cid,x.y)]); return {...x, ents:e}; })); }
+ catch(e){ S.hdata=[]; toast("No se pudo cargar el historial"); }
+ render();
+}
+function viewHist(){
+ S.hMode=S.hMode||"gen";
+ let h=`<h1 class="h">Historial</h1><p class="mut">Cómo ha ido cambiando un curso año tras año.</p>
+ <label>Curso (${ANIO()})<select id="hSel"><option value="">Elige un curso…</option>${S.cursos.map(c=>`<option value="${esc(c.id)}" ${c.id==S.hcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+ <div class="tabs"><button data-hm="gen" aria-selected="${S.hMode=="gen"}">Misma generación</button><button data-hm="nivel" aria-selected="${S.hMode=="nivel"}">Mismo nivel</button></div>
+ <p class="mut" style="margin-top:-4px">${S.hMode=="gen"?"Sigue al mismo grupo de alumnos: por ejemplo, 8° Básico "+ANIO()+" fue 7° Básico el año anterior.":"Compara el mismo curso (nivel) en distintos años, con alumnos distintos."}</p>`;
+ if (!S.hcur) return app.innerHTML=h;
+ if (!S.hdata) return app.innerHTML=h+`<p class="mut">Cargando…</p>`;
+ const top=(e,t)=>statsCalc(e,t).filter(r=>r.n).slice(0,5);
+ h+=`<div class="cols">`+S.hdata.map(x=>{const N=x.ents.length, rs=(S.res[rk(x.y,x.cid)]||[]).filter(r=>(r.texto||"").trim());
+  return `<div class="card"><h3>${x.y} · ${esc(cname(x.cid))}<small class="mut">${N} ${N==1?"respuesta":"respuestas"}</small></h3>
+  ${N?["f","d"].map(t=>`<p style="margin:6px 0 2px;font-weight:800;color:var(--${t=="f"?"main":"acc"})">${t=="f"?"Fortalezas principales":"Debilidades principales"}</p>${top(x.ents,t).map(r=>`<div class="ag ${t}" style="margin-bottom:6px"><div class="agt"><span>${esc(r.txt)}</span><span>${Math.round(r.n/N*100)}%</span></div><div class="bar"><i style="width:${r.n/N*100}%"></i></div></div>`).join("")||'<p class="mut" style="margin:0">—</p>'}`).join(""):'<p class="mut">Sin respuestas ese año.</p>'}
+  ${rs.length?`<p class="nt"><b>UTP:</b> ${esc(rs.map(r=>r.texto.trim()).join(" / "))}</p>`:""}
+  ${N?`<div class="row"><button class="btn sm" data-hprint="${x.y}|${esc(x.cid)}">Imprimir informe ${x.y}</button></div>`:""}</div>`}).join("")+`</div>`;
+ app.innerHTML=h;
+}
+
 /* ---------- administración ---------- */
 async function openAdmin(){
  S.view="admin"; app.innerHTML=`<p class="mut">Cargando…</p>`;
@@ -516,10 +553,11 @@ async function openAdmin(){
  } catch(e){ toast("No se pudo cargar la administración"); }
  S.ce = clone(S.cfg); S.mx=null;
 }
-const SUBS = [["prof","Profesores"],["asig","Asignar cursos"],["cursos","Cursos"],["check","Checklist"],["textos","Secciones de texto"],["memb","Membrete"],["ver","Ver cursos"],["admins","Administradores"]];
+const SUBS = [["anio","Año escolar"],["prof","Profesores"],["asig","Asignar cursos"],["cursos","Cursos"],["check","Checklist"],["textos","Secciones de texto"],["memb","Membrete"],["ver","Ver cursos"],["admins","Administradores"]];
 function viewAdmin(){
  let h = `<h1 class="h">Administración</h1><div class="sub">${SUBS.map(([k,l])=>`<button data-sub="${k}" aria-selected="${S.sub==k}">${l}</button>`).join("")}</div>`;
  const s = S.sub;
+ if (s=="anio") h += admAnio();
  if (s=="prof") h += admProf();
  if (s=="asig") h += admAsig();
  if (s=="cursos") h += admCursos();
@@ -575,6 +613,27 @@ async function saveMx(){
  try { await b.commit(); S.mxCh=new Set(); toast("Asignaciones guardadas ✓"); render(); } catch(e){ toast("Error al guardar: "+e.code); }
 }
 function mxBtn(){ const bt=app.querySelector('[data-act="saveMx"]'); if(bt){ bt.disabled=!S.mxCh.size; bt.textContent=S.mxCh.size?`Guardar asignaciones (${S.mxCh.size})`:"Sin cambios"; } }
+const nextY = () => [...S.cfg.anios].filter(y=>y>ANIO()).sort((a,b)=>a-b)[0] ?? ANIO()+1;
+function admAnio(){
+ const y=ANIO(), n=nextY();
+ return `<div class="card"><h3>Año escolar actual</h3><p style="font-size:34px;font-weight:900;margin:0;color:var(--main)">${y}</p>
+ <p class="mut">Todo lo que escriben los profesores, las reseñas de UTP, los informes y las estadísticas se guardan por año. Los profesores y los nombres de los cursos se mantienen siempre, no hay que volver a subirlos.</p></div>
+ <div class="card"><h3>Comenzar el año ${n}</h3><p class="mut" style="margin-top:0">El año ${y} queda guardado y se puede revisar en Ver cursos y Estadísticas.</p>
+ <label style="display:flex;gap:10px;align-items:flex-start;font-weight:600"><input type="radio" name="keep" value="1" checked style="width:22px;height:22px;flex:none;accent-color:var(--main)"> Mantener las asignaciones (cursos, profesores jefe y UTP) y ajustarlas después</label>
+ <label style="display:flex;gap:10px;align-items:flex-start;font-weight:600"><input type="radio" name="keep" value="0" style="width:22px;height:22px;flex:none;accent-color:var(--main)"> Empezar las asignaciones de cursos y jefaturas en blanco (se mantiene UTP)</label>
+ <div class="row"><button class="btn" data-act="newYear">Comenzar ${n}</button></div></div>
+ <div class="card"><h3>Agregar un año</h3><p class="mut" style="margin-top:0">Deja preparado un año futuro sin cambiar el actual. Después lo activas aquí abajo.</p><div class="row" style="margin:0"><input id="addY" type="number" inputmode="numeric" min="2020" max="2100" value="${Math.max(...S.cfg.anios)+1}" aria-label="Año"><button class="btn" data-act="addYear">Agregar</button></div><p class="mut" style="margin-bottom:0">Años registrados: ${[...S.cfg.anios].join(", ")}</p></div>
+ ${S.cfg.anios.length>1?`<div class="card"><h3>Cambiar el año actual</h3><p class="mut" style="margin-top:0">Solo si necesitas volver a un año anterior para seguir escribiendo en él.</p>${yearSel("ayr",y)}</div>`:""}`;
+}
+async function newYear(){
+ const n=nextY(), keep=document.querySelector('input[name=keep]:checked')?.value=="1";
+ if (!await ask(`¿Comenzar el año escolar ${n}? ${keep?"Se mantienen las asignaciones actuales.":"Se borran las asignaciones de cursos y jefaturas (profesores y cursos se mantienen)."}`)) return;
+ const c=clone(S.cfg); c.anio=n; c.anios=uniq([...c.anios,n]).sort();
+ const b=writeBatch(db); b.set(doc(db,"config","app"),c);
+ if (!keep) for (const p of S.profes){ p.cursos=[]; p.jefeDe=[]; b.set(doc(db,"profesores",p.email),p); }
+ S.cfg=c; S.ce=clone(c); syncCursos(b);
+ try { await b.commit(); LS.set("tc-brand",{colegio:c.colegio,logo:c.logo,titulo:c.titulo,anio:c.anio}); toast("Año "+n+" iniciado ✓"); S.mx=null; render(); } catch(e){ toast("Error: "+e.code); }
+}
 function admCursos(){
  return `<div class="card"><h3>Agregar cursos</h3><p class="mut" style="margin-top:0">Uno por línea, en el orden en que quieres verlos.</p><textarea id="bulkC" placeholder="1° Básico A&#10;1° Básico B"></textarea><div class="row"><button class="btn" data-act="bulkC">Agregar cursos</button></div></div>
  ${S.cursos.map((c,i)=>`<div class="card"><div class="row" style="margin:0"><input data-cn="${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre del curso"><button class="btn ghost sm" data-up="${i}" aria-label="Subir">↑</button><button class="btn red sm" data-delc="${esc(c.id)}">Borrar</button></div><p class="mut" style="margin:8px 0 0">Jefe: ${esc(c.jefe?.nombre||"sin asignar")} · ${(c.profes||[]).length} profesores${(c.profes||[]).length?": "+esc(c.profes.map(p=>p.nombre||p.email).join(", ")):""}</p></div>`).join("") || '<p class="mut">Sin cursos todavía.</p>'}`;
@@ -594,20 +653,20 @@ function admTextos(){
 function admMemb(){
  const c=S.ce;
  return `<p class="mut">Encabezado del informe impreso. Aparece en la esquina superior izquierda de la primera hoja.</p>
- <div class="logoPrev">${c.logo?`<img src="${esc(c.logo)}" alt="Logo">`:'<span style="color:#888">Sin logo</span>'}<div><b>${esc((c.colegio||"").toUpperCase())}</b><br><small>${esc(c.direccion)}</small><br><small><i>${c.lema?"“"+esc(c.lema)+"”":""}</i></small></div></div>
- <div class="card" style="margin-top:12px"><b>Logo</b><p class="mut" style="margin:2px 0 8px">Sube el logo oficial de Educación Adventista (PNG o JPG, idealmente con fondo transparente).</p>
- <div class="row" style="margin:0"><label class="btn ghost file" style="display:grid;place-items:center;margin:0">Subir logo<input type="file" id="logoF" accept="image/png,image/jpeg,image/webp"></label>${c.logo?'<button class="btn red sm" data-act="logoDel">Quitar logo</button>':""}</div>
+ <div class="logoPrev"><img src="${esc(c.logo||LOGO_A)}" alt="Logo"><div><b>${esc((c.colegio||"").toUpperCase())}</b><br><small>${esc(c.direccion)}</small><br><small><i>${c.lema?"“"+esc(c.lema)+"”":""}</i></small></div></div>
+ <div class="card" style="margin-top:12px"><b>Logo</b><p class="mut" style="margin:2px 0 8px">Por defecto se usa la A de Educación Adventista. Puedes subir otro (PNG o JPG, idealmente con fondo transparente).</p>
+ <div class="row" style="margin:0"><label class="btn ghost file" style="display:grid;place-items:center;margin:0">Subir logo<input type="file" id="logoF" accept="image/png,image/jpeg,image/webp"></label>${c.logo?'<button class="btn red sm" data-act="logoDel">Volver a la A</button>':""}</div>
  <label>Nombre del colegio<input data-ct="colegio" value="${esc(c.colegio)}"></label>
  <label>Dirección<input data-ct="direccion" value="${esc(c.direccion)}"></label>
  <label>Lema<input data-ct="lema" value="${esc(c.lema)}"></label></div>
  <div class="sticky"><button class="btn big" data-act="saveCfg">Guardar membrete</button></div>`;
 }
-function printRep(cid, ents){
- const c=S.cursos.find(x=>x.id==cid)||{}, K=S.cfg, R=["I","II","III","IV","V","VI","VII","VIII","IX","X"], N=ents.length;
+function printRep(cid, ents, y=ANIO()){
+ const c=S.cursos.find(x=>x.id==cid)||{}, jf=c.hist?.[y]||(y==ANIO()?c.jefe:null), K=S.cfg, R=["I","II","III","IV","V","VI","VII","VIII","IX","X"], N=ents.length;
  const fecha=new Date().toLocaleDateString("es-CL",{day:"numeric",month:"long",year:"numeric"});
- let h=`<div class="pm">${K.logo?`<img src="${esc(K.logo)}" alt="">`:""}<div><div class="nm">${esc((K.colegio||"").toUpperCase())}</div>${K.direccion?`<div class="dr">${esc(K.direccion)}</div>`:""}${K.lema?`<div class="lm">“${esc(K.lema)}”</div>`:""}</div></div>
+ let h=`<div class="pm"><img src="${esc(K.logo||LOGO_A)}" alt=""><div><div class="nm">${esc((K.colegio||"").toUpperCase())}</div>${K.direccion?`<div class="dr">${esc(K.direccion)}</div>`:""}${K.lema?`<div class="lm">“${esc(K.lema)}”</div>`:""}</div></div>
  <h1>Informe de traspaso de jefatura de curso</h1><p class="sb">Fortalezas, habilidades y aspectos a trabajar del curso</p>
- <h2>${R[0]}. Antecedentes generales</h2><table class="dt"><tr><td>Curso</td><td>${esc(cname(cid))}</td></tr><tr><td>Año escolar</td><td>${new Date().getFullYear()}</td></tr><tr><td>Profesor(a) jefe</td><td>${esc(c.jefe?.nombre||"—")}</td></tr><tr><td>Docentes que informan</td><td>${N}${N?": "+esc(ents.map(e=>e.nombre||e.email).join(", ")):""}</td></tr><tr><td>Fecha de emisión</td><td>Lota, ${esc(fecha)}</td></tr></table>`;
+ <h2>${R[0]}. Antecedentes generales</h2><table class="dt"><tr><td>Curso</td><td>${esc(cname(cid))}</td></tr><tr><td>Año escolar</td><td>${y}</td></tr><tr><td>Profesor(a) jefe</td><td>${esc(jf?.nombre||"—")}</td></tr><tr><td>Docentes que informan</td><td>${N}${N?": "+esc(ents.map(e=>e.nombre||e.email).join(", ")):""}</td></tr><tr><td>Fecha de emisión</td><td>Lota, ${esc(fecha)}</td></tr></table>`;
  let k=1;
  for (const [t,tl] of [["f","Fortalezas y habilidades del curso"],["d","Debilidades y aspectos a trabajar"]]){
   h+=`<h2>${R[k++]}. ${tl}</h2>`; let any=0;
@@ -617,16 +676,17 @@ function printRep(cid, ents){
  }
  for (const T of K.textos){ const xs=ents.filter(e=>(e.txt?.[T.id]||"").trim()); if(!xs.length) continue;
   h+=`<h2>${R[k++]||k}. ${esc(T.titulo)}</h2>${xs.map(e=>`<p class="cm"><b>${esc(e.nombre||e.email)}:</b> ${esc(e.txt[T.id].trim())}</p>`).join("")}`; }
- { const rs=(S.res[cid]||[]).filter(r=>(r.texto||"").trim()); if (rs.length) h+=`<h2>${R[k++]||k}. Perspectiva de la Unidad Técnico Pedagógica</h2>${rs.map(r=>`<p class="cm"><b>${esc(r.nombre||r.email)}:</b> ${esc(r.texto.trim())}</p>`).join("")}`; }
- h+=`<div class="firmas"><div>Profesor(a) jefe saliente<br>${esc(c.jefe?.nombre||"")}</div><div>Profesor(a) jefe entrante</div><div>Jefe(a) UTP</div></div>
- <div class="ft">${esc(K.colegio)} · Informe de traspaso ${esc(cname(cid))} · Documento de uso interno y confidencial</div>`;
+ { const rs=(S.res[rk(y,cid)]||[]).filter(r=>(r.texto||"").trim()); if (rs.length) h+=`<h2>${R[k++]||k}. Perspectiva de la Unidad Técnico Pedagógica</h2>${rs.map(r=>`<p class="cm"><b>${esc(r.nombre||r.email)}:</b> ${esc(r.texto.trim())}</p>`).join("")}`; }
+ h+=`<div class="firmas"><div>Profesor(a) jefe saliente<br>${esc(jf?.nombre||"")}</div><div>Profesor(a) jefe entrante</div><div>Jefe(a) UTP</div></div>
+ <div class="ft">${esc(K.colegio)} · Informe de traspaso ${esc(cname(cid))} ${y} · Documento de uso interno y confidencial</div>`;
  $("#print").innerHTML=h;
  const img=$("#print img"), go=()=>setTimeout(()=>{ try{ window.print(); }catch(e){ toast("Tu navegador no permite imprimir desde aquí"); } },150);
  if (img && !img.complete) { img.onload=go; img.onerror=go; } else go();
 }
 function admVer(){
- return `<label>Curso<select id="vSel"><option value="">Elige un curso…</option>${S.cursos.map(c=>`<option value="${esc(c.id)}" ${c.id==S.vcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
- ${S.vcur&&S.vents?`<div class="row" style="margin-bottom:14px"><button class="btn" data-act="printV">Imprimir / PDF</button><button class="btn ghost" data-act="copyV">Copiar texto</button></div>${aggHTML(S.vcur,S.vents,1)}`:""}`;
+ S.vy=S.vy||ANIO();
+ return `${S.cfg.anios.length>1?yearSel("vyr",S.vy):""}<label>Curso<select id="vSel"><option value="">Elige un curso…</option>${S.cursos.map(c=>`<option value="${esc(c.id)}" ${c.id==S.vcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+ ${S.vcur&&S.vents?`<div class="row" style="margin-bottom:14px"><button class="btn" data-act="printV">Imprimir / PDF</button><button class="btn ghost" data-act="copyV">Copiar texto</button></div>${aggHTML(S.vcur,S.vents,1,S.vy)}`:""}`;
 }
 function admAdmins(){
  return `<div class="card"><b>Administrador principal</b><p class="mut" style="margin:4px 0 0">${esc(SUPER.join(", "))}</p></div>
@@ -639,7 +699,8 @@ function syncCursos(b){
  for (const c of S.cursos){
   c.profes = S.profes.filter(p=>p.cursos.includes(c.id)||p.jefeDe.includes(c.id)).map(p=>({email:p.email,nombre:p.nombre||p.email}));
   const j = S.profes.find(p=>p.jefeDe.includes(c.id)); c.jefe = j?{email:j.email,nombre:j.nombre||j.email}:null;
-  b.set(doc(db,"cursos",c.id), {profes:c.profes, jefe:c.jefe}, {merge:true});
+  c.hist={...(c.hist||{}),[ANIO()]:c.jefe};
+  b.set(doc(db,"cursos",c.id), {profes:c.profes, jefe:c.jefe, hist:{[ANIO()]:c.jefe}}, {merge:true});
  }
 }
 async function commitChunks(ops){ for (let i=0;i<ops.length;i+=400){ const b=writeBatch(db); ops.slice(i,i+400).forEach(f=>f(b)); await b.commit(); } }
@@ -721,7 +782,7 @@ async function moveCurso(i){
  render(); try { await b.commit(); } catch(e){ toast("Error: "+e.code); }
 }
 async function saveCfg(){
- const c = clone(S.ce);
+ const c = {...clone(S.ce), anio:S.cfg.anio, anios:S.cfg.anios};
  for (const t of ["f","d"]) c[t] = c[t].map(Ar=>({...Ar, nombre:Ar.nombre.trim()||"Sin nombre", items:uniq(Ar.items.map(s=>s.trim()).filter(Boolean))}));
  c.textos = c.textos.map(T=>({...T, titulo:T.titulo.trim()||"Sin título"}));
  try { await setDoc(doc(db,"config","app"), c); S.cfg = c; S.ce = clone(c); LS.set("tc-brand",{colegio:c.colegio,logo:c.logo,titulo:c.titulo}); toast("Cambios guardados ✓"); render(); }
@@ -740,6 +801,8 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-open"))) return openCurso(v);
  if ((v=g("data-ucur"))!==undefined && e.target.closest("[data-ucur]")) { if (resT) await saveRes(); if (!v) { S.ucur=null; return render(); } return openUcur(v); }
  if ((v=g("data-stt"))) { S.stT=v; return render(); }
+ if ((v=g("data-hm"))) { S.hMode=v; return S.hcur?openHist(S.hcur):render(); }
+ if ((v=g("data-hprint"))) { const [y,cid]=v.split("|"), x=S.hdata.find(d=>d.y==+y&&d.cid==cid); return printRep(cid, x.ents, +y); }
  if ((v=g("data-tab"))) { if (saveT) await saveEntry(); S.tab=v; render(); return scrollTo(0,0); }
  if ((v=g("data-chip"))) {
   const [ai,i]=v.split("|").map(Number), t=S.tab, Ar=S.cfg[t][ai], x=Ar.items[i], E=S.entry;
@@ -771,20 +834,24 @@ document.addEventListener("click", async e=>{
 });
 
 async function act(v){
+ if (v=="home") { S.menu=false; scrollTo({top:0,behavior:"smooth"}); if (S.user && tabs().length && !["noacc","load"].includes(S.view)) return go(tabs()[0][0]); return nav(); }
  if (v=="login") return login();
  if (v=="out") { S.menu=false; if (saveT) await saveEntry(); if (resT) await saveRes(); return signOut(auth); }
  if (v=="copyJ") return copyRep(S.jcur, S.jents||[]);
  if (v=="reloadJ") return openJefe();
- if (v=="copyV") return copyRep(S.vcur, S.vents||[]);
+ if (v=="copyV") return copyRep(S.vcur, S.vents||[], S.vy||ANIO());
  if (v=="printJ") return printRep(S.jcur, S.jents||[]);
  if (v=="printU") return printRep(S.ucur, S.uents||[]);
  if (v=="copyU") return copyRep(S.ucur, S.uents||[]);
- if (v=="printV") return printRep(S.vcur, S.vents||[]);
+ if (v=="printV") return printRep(S.vcur, S.vents||[], S.vy||ANIO());
  if (v=="logoDel") { S.ce.logo=""; return render(); }
  if (v=="bulkP") return bulkProfes();
  if (v=="saveP") return saveProf();
  if (v=="closeP") { S.openP=null; return render(); }
  if (v=="saveMx") return saveMx();
+ if (v=="newYear") return newYear();
+ if (v=="addYear") { const y=parseInt($("#addY").value,10); if(!(y>=2020&&y<=2100)) return toast("Año no válido"); if(S.cfg.anios.includes(y)) return toast("Ese año ya existe");
+  const c={...S.cfg,anios:uniq([...S.cfg.anios,y]).sort()}; try { await setDoc(doc(db,"config","app"),c); S.cfg=c; S.ce={...S.ce,anios:c.anios}; toast("Año "+y+" agregado"); render(); } catch(e){ toast("Error: "+e.code); } return; }
  if (v=="undoMx") { mxInit(); return render(); }
  if (v=="newP") { S.openP="__new"; S.ed={nombre:"",email:"",cursos:[],jefe:""}; render(); return $("#eNom")?.focus(); }
  if (v=="delP") return delProf();
@@ -826,8 +893,13 @@ document.addEventListener("change", async e=>{
   const sx=app.querySelector(".mxw").scrollLeft, sy=app.querySelector(".mxw").scrollTop; render(); const w=app.querySelector(".mxw"); w.scrollLeft=sx; w.scrollTop=sy; return; }
  if (t.id=="jSel") { S.jcur=t.value; return openJefe(); }
  if (t.id=="stSel") { S.stC=t.value; return render(); }
+ if (t.id=="hSel") { if(!t.value){ S.hcur=null; return render(); } return openHist(t.value); }
+ if (t.id=="ayr") { const y=+t.value; if (y==ANIO() || !await ask(`¿Cambiar el año actual a ${y}? Los profesores escribirán en ese año.`)) { t.value=ANIO(); return; }
+  const c={...S.cfg,anio:y}; try { await setDoc(doc(db,"config","app"),c); S.cfg=c; S.ce=clone(c); toast("Año actual: "+y); render(); } catch(err){ toast("Error: "+err.code); } return; }
+ if (t.id=="syr") { S.sy=+t.value; return openStats(); }
+ if (t.id=="vyr") { S.vy=+t.value; S.vents=null; render(); if(!S.vcur) return; try { [S.vents]=await Promise.all([loadEnts(S.vcur,S.vy), loadRes(S.vcur,S.vy)]); } catch(err){ S.vents=[]; } return render(); }
  if (t.id=="vSel") { S.vcur=t.value; S.vents=null; render(); if(!t.value) return;
-  try { [S.vents]=await Promise.all([loadEnts(t.value), loadRes(t.value)]); } catch(err){ toast("No se pudo cargar"); S.vents=[]; } return render(); }
+  try { [S.vents]=await Promise.all([loadEnts(t.value,S.vy||ANIO()), loadRes(t.value,S.vy||ANIO())]); } catch(err){ toast("No se pudo cargar"); S.vents=[]; } return render(); }
  if (t.id=="logoF" && t.files[0]) {
   const r=new FileReader(); r.onload=()=>{ const im=new Image(); im.onload=()=>{
    const sc=Math.min(1,400/Math.max(im.width,im.height)), cv=document.createElement("canvas");
