@@ -96,6 +96,7 @@ label input,label select,label textarea{margin-top:4px;font-weight:400}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 dialog{border:0;border-radius:16px;padding:20px;max-width:340px;background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlgT{margin:0 0 8px;font-size:18px;color:#b3261e}@media(prefers-color-scheme:dark){.dlgT{color:#ff8a80}}[data-theme=dark] .dlgT{color:#ff8a80}[data-theme=light] .dlgT{color:#b3261e}
 .file input{display:none}
 .kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 4px}
 .kp div{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
@@ -159,7 +160,7 @@ table.stack th,table.stack td{text-align:left;padding:7px 6px;border-bottom:1px 
 <main id="app" class="wrap"><p class="mut">Cargando…</p></main>
 <div id="toast" role="status"></div>
 <div id="print"></div>
-<dialog id="dlg"><p id="dlgMsg" style="margin-top:0"></p><div class="row"><button class="btn red" id="dlgOk">Sí</button><button class="btn ghost" id="dlgNo">Cancelar</button></div></dialog>
+<dialog id="dlg"><h3 id="dlgT" class="dlgT">⚠️ Atención</h3><p id="dlgMsg" style="margin-top:0;white-space:pre-line"></p><div class="row"><button class="btn red" id="dlgOk">Sí</button><button class="btn ghost" id="dlgNo">Cancelar</button></div></dialog>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -179,6 +180,8 @@ const firebaseConfig = {
 const SUPER = ["adminheraldoabdi@gmail.com"];
 const LOGO_A = "data:image/svg+xml,"+encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-0 -20 343 343\"><path fill=\"#003a70\" fill-rule=\"evenodd\" d=\"M106 227 59 241 28 258 16 269 10 277 0 302 46 294 89 290ZM229 197 251 284 254 290 282 292 342 302 292 176 263 188ZM311 113 297 131 281 142 268 148 210 165 90 193 54 206 39 214 23 228 14 245 12 261 26 246 39 237 50 231 73 222 96 215 228 182 280 165 297 155 307 144 312 131ZM297 83 291 93 280 104 269 111 253 118 201 133 92 157 52 171 40 178 33 185 28 197 28 208 34 202 46 194 75 182 119 170 137 167 208 150 245 140 264 133 282 123 292 113 298 99ZM47 162 51 158 67 150 90 142 134 131 202 117 253 101 269 93 277 86 283 74 283 64 282 63 278 69 267 79 256 84 223 1 179 0 204 101 201 103 135 117 134 115 164 0 120 0 67 134 64 138 58 141 50 149Z\"/></svg>");
 const DOMINIO = "educacionadventista.cl";
+const MAIL_URL = "";
+const MAIL_ON = MAIL_URL.startsWith("https"); // servicio de correos de bienvenida (Google Apps Script)
 
 const $ = s => document.querySelector(s), app = $("#app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -227,7 +230,7 @@ const S = {view: "load", tab: "f", sub: "prof", cursos: [], profes: [], admins: 
 let auth, db, saveT = null;
 
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2800)}
-function ask(m){return new Promise(r=>{$("#dlgMsg").textContent=m;const d=$("#dlg");d.showModal();$("#dlgOk").onclick=()=>{d.close();r(true)};$("#dlgNo").onclick=()=>{d.close();r(false)}})}
+function ask(m,ok="Sí, borrar",tit="⚠️ Atención"){return new Promise(r=>{$("#dlgMsg").textContent=m;$("#dlgOk").textContent=ok;$("#dlgT").textContent=tit;const d=$("#dlg");d.showModal();$("#dlgOk").onclick=()=>{d.close();r(true)};$("#dlgNo").onclick=()=>{d.close();r(false)}})}
 const slug = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || rid();
 const cname = id => S.cursos.find(c=>c.id==id)?.nombre || "(curso eliminado)";
 const jefeDe = () => S.prof?.jefeDe || [];
@@ -592,7 +595,7 @@ function profEditor(p){
  <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="eUtp" ${ed.utp?"checked":""} style="width:22px;height:22px;accent-color:var(--main)"> Jefe UTP <span class="mut" style="font-weight:400">(ve todos los cursos)</span></label>
  <b>Cursos donde hace clases</b><p class="mut" style="margin:2px 0 8px">Toca para marcar o desmarcar.</p>
  <div class="chips">${S.cursos.map(c=>chip(ed.cursos.includes(c.id),c.nombre,`data-ec="${esc(c.id)}"`)).join("") || '<span class="mut">Primero crea los cursos.</span>'}</div>
- <div class="row"><button class="btn" data-act="saveP">Guardar</button><button class="btn ghost" data-act="closeP">Cerrar</button>${p.nuevo?"":'<button class="btn red" data-act="delP">Eliminar</button>'}</div></div>`;
+ <div class="row"><button class="btn" data-act="saveP">Guardar</button><button class="btn ghost" data-act="closeP">Cerrar</button>${p.nuevo?"":(MAIL_ON?'<button class="btn ghost" data-act="mailP">Reenviar correo de bienvenida</button>':"")+'<button class="btn red" data-act="delP">Eliminar</button>'}</div>${p.nuevo&&MAIL_ON?`<p class="mut" style="margin:8px 0 0">Al guardar, se le enviará un correo de bienvenida con el enlace a la plataforma.</p>`:""}</div>`;
 }
 function mxInit(){ S.mx={}; for (const p of S.profes) S.mx[p.email]={cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp}; S.mxCh=new Set(); }
 function admAsig(){
@@ -611,6 +614,9 @@ function admAsig(){
  <div class="sticky row"><button class="btn big" data-act="saveMx" style="flex:1" ${S.mxCh.size?"":"disabled"}>${S.mxCh.size?`Guardar asignaciones (${S.mxCh.size})`:"Sin cambios"}</button>${S.mxCh.size?'<button class="btn ghost" data-act="undoMx">Deshacer</button>':""}</div>`;
 }
 async function saveMx(){
+ const out=[];
+ for (const p of S.profes){ const m=S.mx[p.email]; if(!m||!S.mxCh.has(p.email)) continue; const qc=(p.cursos||[]).filter(id=>!m.cursos.includes(id)).map(cname); const qj=(p.jefeDe||[]).filter(id=>id!=m.jefe).map(cname); const parts=[]; if(qc.length) parts.push("cursos: "+qc.join(", ")); if(qj.length) parts.push("jefatura de "+qj.join(", ")); if(p.utp&&!m.utp) parts.push("perfil UTP"); if(parts.length) out.push(`${p.nombre||p.email}: ${parts.join("; ")}`); }
+ if (out.length && !await ask(`Se quitarán estas asignaciones:\n\n• ${out.slice(0,10).join("\n• ")}${out.length>10?`\n…y ${out.length-10} más`:""}\n\nLo que ya escribieron se mantiene. ¿Guardar?`,"Sí, guardar")) return;
  const b=writeBatch(db);
  for (const p of S.profes){ const m=S.mx[p.email]; if(!m) continue; p.cursos=m.cursos.filter(id=>S.cursos.some(c=>c.id==id)); p.jefeDe=m.jefe?[m.jefe]:[]; p.utp=!!m.utp; if (S.mxCh.has(p.email)) b.set(doc(db,"profesores",p.email),p); }
  syncCursos(b);
@@ -631,7 +637,7 @@ function admAnio(){
 }
 async function newYear(){
  const n=nextY(), keep=document.querySelector('input[name=keep]:checked')?.value=="1";
- if (!await ask(`¿Comenzar el año escolar ${n}? ${keep?"Se mantienen las asignaciones actuales.":"Se borran las asignaciones de cursos y jefaturas (profesores y cursos se mantienen)."}`)) return;
+ if (!await ask(`¿Comenzar el año escolar ${n}? ${keep?"Se mantienen las asignaciones actuales.":"Se borran las asignaciones de cursos y jefaturas (profesores y cursos se mantienen)."}`, keep?"Sí, comenzar":"Sí, comenzar y borrar", keep?"Nuevo año":"⚠️ Atención")) return;
  const c=clone(S.cfg); c.anio=n; c.anios=uniq([...c.anios,n]).sort();
  const b=writeBatch(db); b.set(doc(db,"config","app"),c);
  if (!keep) for (const p of S.profes){ p.cursos=[]; p.jefeDe=[]; b.set(doc(db,"profesores",p.email),p); }
@@ -718,8 +724,15 @@ function matchCurso(tok){
  const cand=S.cursos.filter(x=>{const m=normC(x.nombre).match(/^(\d+)\D*?([a-z])$/);return m&&m[1]==k[1]&&m[2]==k[2]&&(!/[bm]/.test(n.slice(k[1].length,-1))||normC(x.nombre).includes(n.slice(k[1].length,-1)))});
  return cand.length==1?cand[0].id:null;
 }
+async function avisar(emails){
+ if (!MAIL_URL.startsWith("https") || !emails.length) return null;
+ try { const token = await auth.currentUser.getIdToken();
+  const r = await fetch(MAIL_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token,emails})});
+  const j = await r.json(); return j.ok ? j.res.filter(x=>x[1]=="ok").length : null; }
+ catch(e){ return null; }
+}
 async function bulkProfes(){
- const lines = $("#bulkP").value.split(/\r?\n/); let ok=0; const skip=[], nf=new Set(), b=writeBatch(db);
+ const lines = $("#bulkP").value.split(/\r?\n/); let ok=0; const skip=[], nf=new Set(), nuevos=[], b=writeBatch(db);
  for (const ln of lines){
   const m = ln.match(/[^\s,;<>"'\t]+@[^\s,;<>"'\t]+/); if(!m) continue;
   const email = m[0].toLowerCase().replace(/[.)]+$/,"");
@@ -734,7 +747,7 @@ async function bulkProfes(){
    const id=matchCurso(t); if(!id){ nf.add(t); continue; } ids.push(id); if(isJ) jefes.push(id); }
   for (let t of jef.split(/[,;\/|]+/)) { t=t.trim(); if(!t||/^(no|-|—)$/i.test(t)) continue; const id=matchCurso(t); if(!id){ nf.add(t); continue; } jefes.push(id); }
   let p = S.profes.find(x=>x.email==email);
-  if (!p) { p={email, nombre:nombre||email, cursos:[], jefeDe:[]}; S.profes.push(p); } else if (nombre) p.nombre=nombre;
+  if (!p) { p={email, nombre:nombre||email, cursos:[], jefeDe:[]}; S.profes.push(p); nuevos.push(email); } else if (nombre) p.nombre=nombre;
   if (ids.length) p.cursos=uniq(ids);
   if (jefes.length) { const j=jefes[0]; p.jefeDe=[j]; for (const o of S.profes) if (o!==p && o.jefeDe.includes(j)) o.jefeDe=o.jefeDe.filter(x=>x!=j); }
   ok++;
@@ -743,8 +756,9 @@ async function bulkProfes(){
  for (const p of S.profes) b.set(doc(db,"profesores",p.email), p);
  syncCursos(b);
  try { await b.commit(); S.profes.sort((x,y)=>(x.nombre||x.email).localeCompare(y.nombre||y.email));
-  S.bulkOpen=1; S.bulkRes=`<b>${ok} profesores guardados ✓</b><div class="row"><button class="btn" data-sub="asig">Asignar cursos ›</button></div>${skip.length?`<p class="mut" style="margin:6px 0 0">Omitidos (no son @${DOMINIO}): ${esc(skip.join(", "))}</p>`:""}${nf.size?`<p class="mut" style="margin:6px 0 0">Cursos no reconocidos (revisa que existan en Cursos o asígnalos a mano): <b>${esc([...nf].join(", "))}</b></p>`:""}`;
-  render(); }
+  S.bulkOpen=1; S.bulkRes=`<b>${ok} profesores guardados ✓</b>${nuevos.length&&MAIL_ON?`<p class="mut" style="margin:6px 0 0" id="mailRes">Enviando correo de bienvenida a ${nuevos.length} profesor(es) nuevo(s)…</p>`:""}<div class="row"><button class="btn" data-sub="asig">Asignar cursos ›</button></div>${skip.length?`<p class="mut" style="margin:6px 0 0">Omitidos (no son @${DOMINIO}): ${esc(skip.join(", "))}</p>`:""}${nf.size?`<p class="mut" style="margin:6px 0 0">Cursos no reconocidos (revisa que existan en Cursos o asígnalos a mano): <b>${esc([...nf].join(", "))}</b></p>`:""}`;
+  render();
+  if (nuevos.length && MAIL_ON) { const n=await avisar(nuevos); const msg = n==null?"No se pudo enviar el correo de bienvenida.":`Correo de bienvenida enviado a ${n} de ${nuevos.length} profesor(es) nuevo(s) ✓`; S.bulkRes=S.bulkRes.replace(/<p class="mut" style="margin:6px 0 0" id="mailRes">[^<]*<\/p>/,`<p class="mut" style="margin:6px 0 0">${msg}</p>`); if(S.view=="admin") render(); else toast(msg); } }
  catch(e){ toast("Error al guardar: "+e.code); }
 }
 async function saveProf(){
@@ -756,14 +770,22 @@ async function saveProf(){
   p={email:em,nombre:"",cursos:[],jefeDe:[]}; S.profes.push(p); S.profes.sort((x,y)=>(x.nombre||x.email).localeCompare(y.nombre||y.email));
  }
  if(!p) return;
- const jefe = $("#eJefe").value, b = writeBatch(db);
+ const jefe = $("#eJefe").value, b = writeBatch(db), esNuevo = S.openP=="__new";
+ if (!esNuevo) { const qc=(p.cursos||[]).filter(id=>!S.ed.cursos.includes(id)).map(cname), qj=(p.jefeDe||[]).filter(id=>id!=jefe).map(cname), parts=[]; if(qc.length) parts.push("Cursos: "+qc.join(", ")); if(qj.length) parts.push("Jefatura de "+qj.join(", ")); if(p.utp && !$("#eUtp")?.checked) parts.push("Perfil Jefe UTP");
+  if (parts.length && !await ask(`A ${p.nombre||p.email} se le quitará:\n\n• ${parts.join("\n• ")}\n\nLo que ya escribió se mantiene. ¿Guardar?`,"Sí, guardar")) return; }
  p.nombre = $("#eNom").value.trim() || p.email; p.cursos = S.ed.cursos.filter(id=>S.cursos.some(c=>c.id==id)); p.jefeDe = jefe?[jefe]:[]; p.utp = !!$("#eUtp")?.checked;
  if (jefe) for (const o of S.profes) if (o!==p && o.jefeDe.includes(jefe)) { o.jefeDe = o.jefeDe.filter(x=>x!=jefe); b.set(doc(db,"profesores",o.email), o); }
  b.set(doc(db,"profesores",p.email), p); syncCursos(b);
- try { await b.commit(); S.openP=null; toast("Guardado ✓"); render(); } catch(e){ toast("Error al guardar: "+e.code); }
+ try { await b.commit(); S.openP=null; toast("Guardado ✓"); render(); } catch(e){ return toast("Error al guardar: "+e.code); }
+if (esNuevo && MAIL_ON) { toast("Enviando correo de bienvenida…"); const n=await avisar([p.email]); toast(n?"Guardado ✓ · correo de bienvenida enviado":"Guardado ✓ (no se pudo enviar el correo de bienvenida)"); }
+}
+async function mailProf(){
+ const p = S.profes.find(x=>x.email==S.openP); if(!p) return;
+ if (!await ask(`¿Enviar el correo de bienvenida a ${p.email}?`,"Sí, enviar","Correo de bienvenida")) return;
+ toast("Enviando…"); const n=await avisar([p.email]); toast(n?"Correo enviado ✓":"No se pudo enviar el correo");
 }
 async function delProf(){
- const p = S.profes.find(x=>x.email==S.openP); if(!p || !await ask(`¿Eliminar a ${p.nombre||p.email}? Ya no podrá ingresar. Lo que escribió se mantiene.`)) return;
+ const p = S.profes.find(x=>x.email==S.openP); if(!p || !await ask(`Vas a eliminar a ${p.nombre||p.email} de la plataforma.\n\nYa no podrá ingresar. Lo que escribió se mantiene.\n\n¿Quieres continuar?`,"Sí, eliminar")) return;
  S.profes = S.profes.filter(x=>x!==p); const b=writeBatch(db); b.delete(doc(db,"profesores",p.email)); syncCursos(b);
  try { await b.commit(); S.openP=null; toast("Eliminado"); render(); } catch(e){ toast("Error: "+e.code); }
 }
@@ -775,7 +797,7 @@ async function bulkCursos(){
  try { await b.commit(); toast(names.length+" cursos agregados"); render(); } catch(e){ toast("Error: "+e.code); }
 }
 async function delCurso(id){
- if (!await ask(`¿Borrar el curso ${cname(id)}? Se quitará de los profesores asignados.`)) return;
+ if (!await ask(`Vas a borrar el curso ${cname(id)}.\n\nSe quitará de todos los profesores asignados y de su jefatura.\n\n¿Quieres continuar?`)) return;
  const b = writeBatch(db); b.delete(doc(db,"cursos",id)); S.cursos = S.cursos.filter(c=>c.id!=id);
  for (const p of S.profes) if (p.cursos.includes(id)||p.jefeDe.includes(id)) { p.cursos=p.cursos.filter(x=>x!=id); p.jefeDe=p.jefeDe.filter(x=>x!=id); b.set(doc(db,"profesores",p.email),p); }
  try { await b.commit(); toast("Curso borrado"); render(); } catch(e){ toast("Error: "+e.code); }
@@ -789,6 +811,11 @@ async function saveCfg(){
  const c = {...clone(S.ce), anio:S.cfg.anio, anios:S.cfg.anios};
  for (const t of ["f","d"]) c[t] = c[t].map(Ar=>({...Ar, nombre:Ar.nombre.trim()||"Sin nombre", items:uniq(Ar.items.map(s=>s.trim()).filter(Boolean))}));
  c.textos = c.textos.map(T=>({...T, titulo:T.titulo.trim()||"Sin título"}));
+ const out=[];
+ for (const t of ["f","d"]) for (const A0 of S.cfg[t]||[]) { const A1=c[t].find(a=>a.id==A0.id); if(!A1){ out.push(`Área "${A0.nombre}" (${t=="f"?"Fortalezas":"Debilidades"})`); continue; } for (const x of A0.items) if(!A1.items.includes(x)) out.push(`"${x}" (${A1.nombre})`); }
+ for (const T0 of S.cfg.textos||[]) if(!c.textos.some(T=>T.id==T0.id)) out.push(`Sección "${T0.titulo}"`);
+ if (S.cfg.logo && !c.logo) out.push("Logo del membrete");
+ if (out.length && !await ask(`Al guardar se quitará:\n\n• ${out.slice(0,12).join("\n• ")}${out.length>12?`\n…y ${out.length-12} más`:""}\n\nLas marcas que los profesores ya hicieron en esos elementos dejarán de contarse. ¿Guardar de todos modos?`,"Sí, guardar")) return;
  try { await setDoc(doc(db,"config","app"), c); S.cfg = c; S.ce = clone(c); LS.set("tc-brand",{colegio:c.colegio,logo:c.logo,titulo:c.titulo}); toast("Cambios guardados ✓"); render(); }
  catch(e){ toast("Error al guardar: "+e.code); }
 }
@@ -817,7 +844,7 @@ document.addEventListener("click", async e=>{
   return queueSave();
  }
  if ((v=g("data-cdel"))) { const [ai,i]=v.split("|").map(Number), Ar=S.cfg[S.tab][ai], arr=S.entry.custom[S.tab][Ar.id];
-  if (!await ask(`¿Quitar "${arr[i]}"?`)) return; arr.splice(i,1); render(); return queueSave(); }
+  if (!await ask(`¿Quitar "${arr[i]}"?`,"Sí, quitar")) return; arr.splice(i,1); render(); return queueSave(); }
  if ((v=g("data-addbtn"))) return addCustom(+v);
  if ((v=g("data-sub"))) { if (S.sub=="asig" && v!="asig" && S.mxCh?.size && !await ask("Tienes asignaciones sin guardar. ¿Salir sin guardar?")) return; S.sub=v; S.openP=null; if (v=="asig") mxInit(); if (["check","textos","memb"].includes(v)) S.ce=clone(S.cfg); return render(); }
  if ((v=g("data-openp"))) { const p=S.profes.find(x=>x.email==v); S.openP=v; S.ed={nombre:p.nombre||"",cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp}; return render(); }
@@ -827,13 +854,13 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-up"))) return moveCurso(+v);
  if ((v=g("data-delc"))) return delCurso(v);
  if ((v=g("data-aadd"))) { S.ce[v].push({id:rid(),nombre:"Nueva área",items:[]}); return render(); }
- if ((v=g("data-adel"))) { const [t,ai]=v.split("|"); if (!await ask(`¿Quitar el área "${S.ce[t][ai].nombre}"? Se aplica al guardar.`)) return; S.ce[t].splice(+ai,1); return render(); }
+ if ((v=g("data-adel"))) { const [t,ai]=v.split("|"); if (!await ask(`Vas a quitar el área "${S.ce[t][ai].nombre}" con sus ${S.ce[t][ai].items.length} elementos.\n\nSe aplica al tocar Guardar checklist.`,"Sí, quitar")) return; S.ce[t].splice(+ai,1); return render(); }
  if ((v=g("data-amv"))) { const [t,ai,d]=v.split("|"), i=+ai, j=i+ +d, L=S.ce[t]; if (j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; return render(); }
- if ((v=g("data-tdel"))) { if (!await ask(`¿Quitar la sección "${S.ce.textos[v].titulo}"? Se aplica al guardar.`)) return; S.ce.textos.splice(+v,1); return render(); }
+ if ((v=g("data-tdel"))) { if (!await ask(`Vas a quitar la sección "${S.ce.textos[v].titulo}".\n\nLo que los profesores escribieron ahí dejará de mostrarse en los informes. Se aplica al tocar Guardar.`,"Sí, quitar")) return; S.ce.textos.splice(+v,1); return render(); }
  if ((v=g("data-tmv"))) { const [a,d]=v.split("|").map(Number), j=a+d, L=S.ce.textos; if (j<0||j>=L.length) return; [L[a],L[j]]=[L[j],L[a]]; return render(); }
- if ((v=g("data-delent"))) { if (!await ask("¿Borrar esta respuesta? No se puede deshacer.")) return;
+ if ((v=g("data-delent"))) { if (!await ask("Vas a borrar esta respuesta del profesor (checklist y comentarios).\n\nNo se puede deshacer.")) return;
   try { await deleteDoc(doc(db,"entradas",v)); S.vents=S.vents.filter(x=>x._id!=v); toast("Respuesta borrada"); render(); } catch(err){ toast("Error: "+err.code); } return; }
- if ((v=g("data-deladm"))) { if (!await ask(`¿Quitar a ${v} como administrador?`)) return;
+ if ((v=g("data-deladm"))) { if (!await ask(`Vas a quitar a ${v} como administrador.\n\nYa no podrá editar la plataforma.`,"Sí, quitar")) return;
   try { await deleteDoc(doc(db,"admins",v)); S.admins=S.admins.filter(x=>x!=v); render(); } catch(err){ toast("Error: "+err.code); } return; }
 });
 
@@ -848,9 +875,10 @@ async function act(v){
  if (v=="printU") return printRep(S.ucur, S.uents||[]);
  if (v=="copyU") return copyRep(S.ucur, S.uents||[]);
  if (v=="printV") return printRep(S.vcur, S.vents||[], S.vy||ANIO());
- if (v=="logoDel") { S.ce.logo=""; return render(); }
+ if (v=="logoDel") { if (!await ask("Vas a quitar el logo del membrete. Se usará el logo A por defecto.\n\nSe aplica al tocar Guardar.","Sí, quitar")) return; S.ce.logo=""; return render(); }
  if (v=="bulkP") return bulkProfes();
  if (v=="saveP") return saveProf();
+ if (v=="mailP") return mailProf();
  if (v=="closeP") { S.openP=null; return render(); }
  if (v=="saveMx") return saveMx();
  if (v=="newYear") return newYear();
