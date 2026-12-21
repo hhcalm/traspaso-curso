@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0c1320);--card:light-dark(#fff,#131d2d);--ink:light-dark(#141b26,#eef2f8);--mut:light-dark(#5a6475,#a3afc2);--main:light-dark(#003a70,#5a92d6);--soft:light-dark(#e5edf7,#16263d);--line:light-dark(#d4dceb,#26364f);--acc:light-dark(#c8402a,#ff7a5c);--accsoft:light-dark(#fcebe7,#3a1d16);--gold:#ffb81c}
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0c1320);--card:light-dark(#fff,#131d2d);--ink:light-dark(#141b26,#eef2f8);--mut:light-dark(#5a6475,#a3afc2);--main:light-dark(#003a70,#5a92d6);--soft:light-dark(#e5edf7,#16263d);--line:light-dark(#d4dceb,#26364f);--acc:light-dark(#c8402a,#ff7a5c);--accsoft:light-dark(#fcebe7,#3a1d16);--gold:#ffb81c;--brand:#003a70}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
@@ -36,7 +36,7 @@ header{background:#003a70;color:#fff;position:sticky;top:0;z-index:9;padding-top
 .menu p{margin:0 0 10px;font-size:14px;overflow-wrap:anywhere}
 .seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;margin:6px 0 12px}
 .seg button{flex:1;min-height:40px;border:0;background:none;font-weight:700;font-size:14px}
-.seg button[aria-pressed=true]{background:var(--main);color:#fff}
+.seg button[aria-pressed=true]{background:var(--brand);color:#fff}
 .menu .out{width:100%}
 @media(max-width:420px){.umb span.nm{display:none}.umb{padding:4px}}
 #nav{display:flex;gap:4px;overflow-x:auto}
@@ -48,9 +48,10 @@ main{padding-top:16px;padding-bottom:90px}
 .card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
 .card h2,.card h3{margin:0 0 10px;font-size:18px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .card h2 small{color:var(--mut);font-size:14px}
-.btn{min-height:44px;border-radius:12px;border:0;background:var(--main);color:#fff;font-weight:800;padding:0 16px;white-space:nowrap}
+.btn{min-height:44px;border-radius:12px;border:0;background:var(--brand);color:#fff;font-weight:800;padding:0 16px;white-space:nowrap}
 .btn.big{width:100%;min-height:54px;font-size:17px}
 .btn.ghost{background:none;color:var(--main);border:1.5px solid var(--main)}
+:root:not([data-theme=light]) .btn.ghost{color:light-dark(var(--main),#dbe6f5);border-color:light-dark(var(--main),#4d6f9c)}
 .btn.red{background:var(--acc);color:#fff}
 .btn.sm{padding:0 12px}
 .d .btn{background:var(--acc)}
@@ -62,16 +63,16 @@ main{padding-top:16px;padding-bottom:90px}
 .list{display:grid;gap:10px}
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:62px;padding:12px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:800;font-size:17px;text-align:start}
 .item small{font-weight:600;color:var(--mut);display:block;font-size:14px}
-.badge{background:var(--main);color:#fff;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800;flex:none}
+.badge{background:var(--brand);color:#fff;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800;flex:none}
 .tabs{display:flex;gap:6px;margin:12px 0}
 .tabs button{flex:1;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:800;color:var(--mut)}
-.tabs button[aria-selected=true]{background:var(--main);border-color:var(--main);color:#fff}
+.tabs button[aria-selected=true]{background:var(--brand);border-color:var(--brand);color:#fff}
 .tabs button.d[aria-selected=true]{background:var(--acc);border-color:var(--acc)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);text-align:start;font-weight:600;font-size:15px}
 .chip .bx{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid var(--mut);display:grid;place-items:center;font-size:13px;color:#fff}
 .chip[aria-pressed=true]{background:var(--soft);border-color:var(--main)}
-.chip[aria-pressed=true] .bx{background:var(--main);border-color:var(--main)}
+.chip[aria-pressed=true] .bx{background:var(--brand);border-color:var(--main)}
 .d .chip[aria-pressed=true]{background:var(--accsoft);border-color:var(--acc)}
 .d .chip[aria-pressed=true] .bx{background:var(--acc);border-color:var(--acc)}
 .chip .x{color:var(--mut);font-weight:900;padding-inline-start:4px}
@@ -691,7 +692,7 @@ function admVer(){
 function admAdmins(){
  return `<div class="card"><b>Administrador principal</b><p class="mut" style="margin:4px 0 0">${esc(SUPER.join(", "))}</p></div>
  ${S.admins.map(a=>`<div class="card row" style="margin-top:0"><span style="flex:1">${esc(a)}</span>${S.isSuper?`<button class="btn red sm" data-deladm="${esc(a)}">Quitar</button>`:""}</div>`).join("")}
- ${S.isSuper?`<div class="card"><h3>Agregar administrador</h3><div class="row" style="margin:0"><input id="newAdm" type="email" placeholder="correo@${DOMINIO}"><button class="btn" data-act="addAdm">Agregar</button></div></div>`:'<p class="mut">Solo el administrador principal puede agregar o quitar administradores.</p>'}`;
+ ${S.isSuper?`<div class="card"><h3>Agregar administrador</h3><p class="mut" style="margin-top:0">Un administrador puede hacer todo lo mismo que tú: profesores, cursos, checklist, membrete, años, ver e imprimir todos los informes y estadísticas. Lo único que no puede es agregar o quitar administradores. Si además es profesor, también escribe en sus cursos.</p><div class="row" style="margin:0"><input id="newAdm" type="email" placeholder="correo@${DOMINIO}"><button class="btn" data-act="addAdm">Agregar</button></div></div>`:'<p class="mut">Solo el administrador principal puede agregar o quitar administradores.</p>'}`;
 }
 
 /* --- acciones admin --- */
