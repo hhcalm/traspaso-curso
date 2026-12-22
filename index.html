@@ -93,7 +93,8 @@ label input,label select,label textarea{margin-top:4px;font-weight:400}
 .bar{height:8px;border-radius:99px;background:var(--soft);margin:4px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--main)}
 .d .bar{background:var(--accsoft)}.d .bar i{background:var(--acc)}
 .nt{margin:8px 0 0;font-size:15px;white-space:pre-wrap}
-.sub{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.sub{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:none}.sub::-webkit-scrollbar{display:none}
+@media(min-width:900px){.sub{flex-wrap:wrap;overflow:visible}}
 .sub button{flex:none;min-height:42px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-weight:800}
 .sub button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .hero{text-align:center;padding:48px 0 20px}
@@ -988,6 +989,34 @@ function limpiarHTML(){
  ${[["lcE","Respuestas de los profesores: checklist y notas (todos los periodos)",1],["lcR","Perspectiva de UTP",1],["lcM","Marcas de alumnos: disciplina y rendimiento",1],["lcL","Lista de alumnos del curso (también borra sus marcas)",0]].map(([id,t,on])=>`<label class="alc" style="margin:0 0 10px"><input type="checkbox" id="${id}" ${on?"checked":""}><span style="font-weight:600">${t}</span></label>`).join("")}
  <div class="row"><button class="btn red" data-act="limpiar">Limpiar curso</button></div></details>`;
 }
+async function limpiarTodo(){
+ const y=+$("#ltY").value, E=$("#ltE").checked, R=$("#ltR").checked, L=$("#ltL").checked, M=$("#ltM").checked||L;
+ if (!E && !R && !M) return toast("Marque al menos una opción");
+ toast("Revisando…");
+ let ents=[], ress=[], als=[];
+ try {
+  if (E) { const q=await getDocs(query(collection(db,"entradas"),where("anio","==",y))); ents=q.docs.map(d=>({_id:d.id,...d.data()})); }
+  if (R) { const q=await getDocs(query(collection(db,"resenas"),where("anio","==",y))); ress=q.docs.map(d=>({_id:d.id,...d.data()})); }
+  if (M) { const ds=await Promise.all(S.cursos.map(c=>getDoc(doc(db,"alumnos",akey(y,c.id))))); als=ds.filter(d=>d.exists()).map(d=>({_id:d.id,...d.data()})); }
+ } catch(e){ return toast("No se pudo revisar: "+e.code); }
+ const alsAf = als.filter(a=> L || Object.keys(a.marcas||{}).length);
+ const nM = als.reduce((n,a)=>n+Object.keys(a.marcas||{}).length,0), nL=als.reduce((n,a)=>n+(a.lista||[]).length,0);
+ const partes=[]; if (E) partes.push(`${ents.length} ${ents.length==1?"respuesta":"respuestas"} de profesores`); if (R) partes.push(`${ress.length} ${ress.length==1?"perspectiva":"perspectivas"} de UTP`);
+ if (L) partes.push(`${als.length} ${als.length==1?"lista":"listas"} de alumnos (${nL} alumnos) con sus marcas`); else if (M) partes.push(`las marcas de ${nM} ${nM==1?"alumno":"alumnos"}`);
+ if (!ents.length && !ress.length && !alsAf.length) return toast(`No hay nada que limpiar en ${y}`);
+ if (!await ask(`Va a limpiar TODOS los cursos del año ${y}:\n\n• ${partes.join("\n• ")}\n\nNo se borran cursos, profesores, checklist ni preguntas. Queda una copia en la Papelera por si necesita recuperarlo.`,"Sí, limpiar todo","Limpiar todos los cursos")) return;
+ const ops=[], porCurso={};
+ const add=(cid,d)=>{ (porCurso[cid]=porCurso[cid]||[]).push(d); };
+ ents.forEach(e=>add(e.curso,{col:"entradas",id:e._id,data:e}));
+ ress.forEach(r=>add(r.curso,{col:"resenas",id:r._id,data:r}));
+ alsAf.forEach(a=>add(a.curso||a._id.split("__")[1],{col:"alumnos",id:a._id,data:a}));
+ for (const [cid,docs] of Object.entries(porCurso)) ops.push(b=>papel(b,"limpieza",`Limpió ${cname(cid)} ${y} (limpieza de todos los cursos)`,docs));
+ ents.forEach(e=>ops.push(b=>b.delete(doc(db,"entradas",e._id))));
+ ress.forEach(r=>ops.push(b=>b.delete(doc(db,"resenas",r._id))));
+ alsAf.forEach(a=>ops.push(b=> L ? b.delete(doc(db,"alumnos",a._id)) : b.set(doc(db,"alumnos",a._id),{marcas:{},por:S.email,updatedAt:serverTimestamp()},{mergeFields:["marcas","por","updatedAt"]})));
+ try { toast("Limpiando…"); await commitChunks(ops); S.alc={}; S.res={}; S.vents=null; S.pap=undefined; toast("Todos los cursos quedaron limpios ✓"); render(); }
+ catch(e){ toast("No se pudo terminar la limpieza: "+(e.code||e.message)); }
+}
 async function limpiarCurso(){
  const cid=S.vcur, y=S.vy||ANIO(), E=$("#lcE").checked, R=$("#lcR").checked, L=$("#lcL").checked, M=$("#lcM").checked||L;
  if (!E && !R && !M) return toast("Marque al menos una opción");
@@ -1036,6 +1065,10 @@ function admPapelera(){
  ${pend.length?pend.map(x=>`<div class="card" style="margin:0 0 10px;background:var(--soft)"><b>${esc(x.desc||"")}</b><p class="mut" style="margin:4px 0 0">${esc(TIPOS[x.tipo]||x.tipo)} · ${esc(x.porNombre||x.por)} · ${esc(fFecha(x.fecha))}</p>
   <div class="row"><button class="btn sm" data-restore="${esc(x._id)}">Restaurar</button><button class="btn ghost sm" data-papdel="${esc(x._id)}">Descartar</button></div></div>`).join(""):'<p class="mut" style="margin:0">La papelera está vacía.</p>'}
  ${S.pap.length>pend.length?`<details><summary class="mut">Ya restaurados (${S.pap.length-pend.length})</summary>${S.pap.filter(x=>x.restaurado).map(x=>`<p class="mut" style="margin:6px 0">${esc(x.desc)} · ${esc(fFecha(x.fecha))}</p>`).join("")}</details>`:""}</div>
+ <div class="card" style="border-color:#b3261e"><h3 style="color:#b3261e">🧹 Limpiar todos los cursos</h3><p class="mut" style="margin-top:0">Borra lo marcado y escrito en <b>todos los cursos</b> del año elegido, por ejemplo después de hacer pruebas. No borra cursos, profesores, checklist ni preguntas. Queda una copia en esta Papelera (una por curso) por si necesita recuperarlo.</p>
+ <label>Año<select id="ltY">${[...S.cfg.anios].reverse().map(y=>`<option value="${y}" ${y==ANIO()?"selected":""}>${y}${y==ANIO()?" (actual)":""}</option>`).join("")}</select></label>
+ ${[["ltE","Respuestas de los profesores: checklist y notas (todos los periodos)",1],["ltR","Perspectivas de UTP",1],["ltM","Marcas de alumnos: disciplina y rendimiento",1],["ltL","Listas de alumnos (también borra sus marcas)",0]].map(([id,t,on])=>`<label class="alc" style="margin:0 0 10px"><input type="checkbox" id="${id}" ${on?"checked":""}><span style="font-weight:600">${t}</span></label>`).join("")}
+ <div class="row"><button class="btn red" data-act="limpiarTodo">Limpiar todos los cursos</button></div></div>
  <div class="card"><h3>Respaldo completo</h3><p class="mut" style="margin-top:0">Descargue en un archivo todo lo de la plataforma: configuración, cursos, profesores, administradores, respuestas de todos los años y reseñas de UTP. Guárdelo en su computador o Drive, por ejemplo una vez al mes.</p>
  <div class="row"><button class="btn" data-act="backup">Descargar respaldo</button></div>
  <p class="mut" style="margin:14px 0 4px"><b>Restaurar desde un respaldo:</b> vuelve a poner todo lo que trae el archivo. Lo que se creó después del respaldo no se borra.</p>
@@ -1336,6 +1369,7 @@ async function act(v){
  if (v=="savePer") return savePer();
  if (v=="backup") return backup();
  if (v=="limpiar") return limpiarCurso();
+ if (v=="limpiarTodo") return limpiarTodo();
  if (v=="newP") { S.openP="__new"; S.ed={nombre:"",email:"",cursos:[],jefe:""}; render(); return $("#eNom")?.focus(); }
  if (v=="delP") return delProf();
  if (v=="bulkC") return bulkCursos();
