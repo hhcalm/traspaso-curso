@@ -982,12 +982,45 @@ async function printRep(cid, ents, y=ANIO()){
  const img=$("#print img"), go=()=>setTimeout(()=>{ try{ window.print(); }catch(e){ toast("Su navegador no permite imprimir desde aquí"); } },150);
  if (img && !img.complete) { img.onload=go; img.onerror=go; } else go();
 }
+function limpiarHTML(){
+ return `<details class="card" style="border-color:#b3261e;margin-top:18px"><summary style="font-weight:800;cursor:pointer;color:#b3261e;min-height:28px">🧹 Limpiar ${esc(cname(S.vcur))} ${S.vy} (solo administrador principal)</summary>
+ <p class="mut">Borra lo registrado en este curso y año, por ejemplo después de hacer pruebas. Elija qué borrar. Queda una copia en la <b>Papelera</b> por si necesita recuperarlo.</p>
+ ${[["lcE","Respuestas de los profesores: checklist y notas (todos los periodos)",1],["lcR","Perspectiva de UTP",1],["lcM","Marcas de alumnos: disciplina y rendimiento",1],["lcL","Lista de alumnos del curso (también borra sus marcas)",0]].map(([id,t,on])=>`<label class="alc" style="margin:0 0 10px"><input type="checkbox" id="${id}" ${on?"checked":""}><span style="font-weight:600">${t}</span></label>`).join("")}
+ <div class="row"><button class="btn red" data-act="limpiar">Limpiar curso</button></div></details>`;
+}
+async function limpiarCurso(){
+ const cid=S.vcur, y=S.vy||ANIO(), E=$("#lcE").checked, R=$("#lcR").checked, L=$("#lcL").checked, M=$("#lcM").checked||L;
+ if (!E && !R && !M) return toast("Marque al menos una opción");
+ toast("Revisando…");
+ let ents=[], ress=[], al=null;
+ try {
+  if (E) ents = await loadRaw(cid,y);
+  if (R) { const q=await getDocs(query(collection(db,"resenas"),where("curso","==",cid),where("anio","==",y))); ress=q.docs.map(d=>({_id:d.id,...d.data()})); }
+  if (M) { const d=await getDoc(doc(db,"alumnos",akey(y,cid))); if (d.exists()) al=d.data(); }
+ } catch(e){ return toast("No se pudo revisar el curso: "+e.code); }
+ const nM = al ? Object.keys(al.marcas||{}).length : 0, nL = al ? (al.lista||[]).length : 0;
+ const partes=[]; if (E) partes.push(`${ents.length} ${ents.length==1?"respuesta":"respuestas"} de profesores`); if (R) partes.push(`${ress.length} ${ress.length==1?"perspectiva":"perspectivas"} de UTP`);
+ if (L) partes.push(`la lista de ${nL} alumnos con sus marcas`); else if (M) partes.push(`las marcas de ${nM} ${nM==1?"alumno":"alumnos"}`);
+ if (!ents.length && !ress.length && !(L?al:nM)) return toast("No hay nada que limpiar en ese curso");
+ if (!await ask(`Va a limpiar ${cname(cid)} ${y}:\n\n• ${partes.join("\n• ")}\n\nQueda una copia en la Papelera por si necesita recuperarlo.`,"Sí, limpiar","Limpiar curso")) return;
+ const docs=[...ents.map(e=>({col:"entradas",id:e._id,data:e})), ...ress.map(r=>({col:"resenas",id:r._id,data:r})), ...(al&&(L||nM)?[{col:"alumnos",id:akey(y,cid),data:al}]:[])];
+ try {
+  const b=writeBatch(db);
+  papel(b,"limpieza",`Limpió ${cname(cid)} ${y}: ${partes.join(", ")}`,docs);
+  ents.forEach(e=>b.delete(doc(db,"entradas",e._id)));
+  ress.forEach(r=>b.delete(doc(db,"resenas",r._id)));
+  if (al) { if (L) b.delete(doc(db,"alumnos",akey(y,cid))); else if (nM) b.set(doc(db,"alumnos",akey(y,cid)),{marcas:{},por:S.email,updatedAt:serverTimestamp()},{mergeFields:["marcas","por","updatedAt"]}); }
+  await b.commit();
+  delete S.alc[akey(y,cid)]; S.res[rk(y,cid)]=[]; S.vents=await loadEnts(cid,y);
+  toast("Curso limpio ✓"); render();
+ } catch(e){ toast("No se pudo limpiar: "+(e.code||e.message)); }
+}
 function admVer(){
  S.vy=S.vy||ANIO();
  return `${S.cfg.anios.length>1?yearSel("vyr",S.vy):""}${perSel()}<label>Curso<select id="vSel"><option value="">Elija un curso…</option>${S.cursos.map(c=>`<option value="${esc(c.id)}" ${c.id==S.vcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
- ${S.vcur&&S.vents?`<div class="row" style="margin-bottom:14px"><button class="btn" data-act="printV">Imprimir / PDF</button><button class="btn ghost" data-act="copyV">Copiar texto</button></div>${alumCard(S.vcur,S.vy)}${aggHTML(S.vcur,S.vents,S.isSuper?1:0,S.vy)}`:""}`;
+ ${S.vcur&&S.vents?`<div class="row" style="margin-bottom:14px"><button class="btn" data-act="printV">Imprimir / PDF</button><button class="btn ghost" data-act="copyV">Copiar texto</button></div>${alumCard(S.vcur,S.vy)}${aggHTML(S.vcur,S.vents,S.isSuper?1:0,S.vy)}${S.isSuper?limpiarHTML():""}`:""}`;
 }
-const TIPOS = {profesor:"Profesor", curso:"Curso", respuesta:"Respuesta de profesor", config:"Checklist, preguntas o membrete", asignaciones:"Asignaciones"};
+const TIPOS = {profesor:"Profesor", curso:"Curso", respuesta:"Respuesta de profesor", config:"Checklist, preguntas o membrete", asignaciones:"Asignaciones", limpieza:"Limpieza de curso"};
 const fFecha = f => f?.toDate ? f.toDate().toLocaleString("es-CL",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "recién";
 async function loadPapelera(){
  S.pap=null; render();
@@ -1302,6 +1335,7 @@ async function act(v){
  if (v=="padd") { S.pe.push({id:"p"+Date.now().toString(36),nombre:"Periodo "+(S.pe.length+1),abierto:false}); return render(); }
  if (v=="savePer") return savePer();
  if (v=="backup") return backup();
+ if (v=="limpiar") return limpiarCurso();
  if (v=="newP") { S.openP="__new"; S.ed={nombre:"",email:"",cursos:[],jefe:""}; render(); return $("#eNom")?.focus(); }
  if (v=="delP") return delProf();
  if (v=="bulkC") return bulkCursos();
