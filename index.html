@@ -200,7 +200,7 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,doc,getDoc,getDocs,setDoc,deleteDoc,collection,query,where,writeBatch,serverTimestamp,Timestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-/* ====== 1) PEGA AQUÍ LA CONFIGURACIÓN DE TU PROYECTO FIREBASE ====== */
+/* ====== 1) PEGUE AQUÍ LA CONFIGURACIÓN DEL PROYECTO FIREBASE ====== */
 const firebaseConfig = {
   apiKey: "AIzaSyABxvNdCmHM6Rbv1uA53qmfWak-YCl0v6U",
   authDomain: "traspaso-curso.firebaseapp.com",
@@ -256,7 +256,7 @@ const DEF = {
  ],
  asignaturas: ["Lenguaje y Comunicación","Matemática","Historia, Geografía y Cs. Sociales","Ciencias Naturales","Biología","Química","Física","Inglés","Artes Visuales","Música","Educación Física y Salud","Tecnología","Religión","Filosofía","Educación Ciudadana"],
  textos: [
-  {id: rid(), titulo: "Estrategias que te funcionaron con este curso", ayuda: "Ej: responsabilidades rotativas, trabajo en parejas…"},
+  {id: rid(), titulo: "Estrategias que le funcionaron con este curso", ayuda: "Ej: responsabilidades rotativas, trabajo en parejas…"},
   {id: rid(), titulo: "Sugerencias para el nuevo profesor jefe", ayuda: "Lo primero que conviene trabajar, con quién apoyarse…"}
  ]
 };
@@ -332,7 +332,7 @@ applyTheme(theme());
 
 /* ---------- arranque ---------- */
 if (firebaseConfig.apiKey.startsWith("PEGAR")) {
- app.innerHTML = `<div class="hero"><h1 class="h">Falta configurar</h1><p>Pega la configuración de tu proyecto Firebase al inicio del código de <b>index.html</b> (donde dice PEGAR_AQUI).</p></div>`;
+ app.innerHTML = `<div class="hero"><h1 class="h">Falta configurar</h1><p>Pegue la configuración del proyecto Firebase al inicio del código de <b>index.html</b> (donde dice PEGAR_AQUI).</p></div>`;
 } else {
  const fb = initializeApp(firebaseConfig);
  auth = getAuth(fb); db = getFirestore(fb);
@@ -399,8 +399,8 @@ function render(){
  nav();
  const v = S.view;
  if (v=="load") app.innerHTML = `<p class="mut">Cargando…</p>`;
- else if (v=="login") app.innerHTML = `<div class="hero"><h1 class="h">${esc(S.cfg.titulo)}</h1><p class="mut">${esc(S.cfg.subtitulo)}</p><button class="btn big" data-act="login">Ingresar con Google</button><p class="mut">Usa tu correo @${DOMINIO}</p></div>`;
- else if (v=="noacc") app.innerHTML = `<div class="hero"><h1 class="h">Sin acceso</h1><p>${S.email.endsWith("@"+DOMINIO) ? "Tu correo aún no está registrado. Pide al administrador que te agregue." : "Debes ingresar con tu correo institucional @"+DOMINIO+"."}</p><p class="mut">${esc(S.email)}</p><button class="btn big" data-act="out">Usar otra cuenta</button></div>`;
+ else if (v=="login") app.innerHTML = `<div class="hero"><h1 class="h">${esc(S.cfg.titulo)}</h1><p class="mut">${esc(S.cfg.subtitulo)}</p><button class="btn big" data-act="login">Ingresar con Google</button><p class="mut">Use su correo @${DOMINIO}</p></div>`;
+ else if (v=="noacc") app.innerHTML = `<div class="hero"><h1 class="h">Sin acceso</h1><p>${S.email.endsWith("@"+DOMINIO) ? "Su correo aún no está registrado. Pida al administrador que lo agregue." : "Debe ingresar con su correo institucional @"+DOMINIO+"."}</p><p class="mut">${esc(S.email)}</p><button class="btn big" data-act="out">Usar otra cuenta</button></div>`;
  else if (v=="home") viewHome();
  else if (v=="edit") viewEdit();
  else if (v=="jefe") viewJefe();
@@ -417,8 +417,8 @@ function chip(on, txt, attr, x){return `<button class="chip" ${attr} aria-presse
 
 function viewHome(){
  const cs = misCursos();
- app.innerHTML = `<h1 class="h">Hola, ${esc((S.prof.nombre||"").split(" ")[0]||"profesor")}</h1><p class="mut">Elige un curso para escribir lo que observas. Solo tú y el profesor jefe del curso pueden verlo.</p>${multiPer()?`<p style="margin:-4px 0 12px">${abiertos().length?`Periodo abierto: ${abiertos().map(p=>`<span class="badge">${esc(p.nombre)}</span>`).join(" ")}`:`<span class="badge">🔒 Periodos cerrados</span>`}</p>`:""}
- <div class="list">${cs.map(id=>`<button class="item" data-open="${esc(id)}"><span>${esc(cname(id))}</span>${jefeDe().includes(id)?'<span class="badge">Jefe</span>':""}</button>`).join("") || '<div class="card mut">Aún no tienes cursos asignados. Pide al administrador que te asigne.</div>'}</div>`;
+ app.innerHTML = `<h1 class="h">Hola, ${esc((S.prof.nombre||"").split(" ")[0]||"profesor")}</h1><p class="mut">Elija un curso para escribir lo que observa. Solo usted y el profesor jefe del curso pueden verlo.</p>${multiPer()?`<p style="margin:-4px 0 12px">${abiertos().length?`Periodo abierto: ${abiertos().map(p=>`<span class="badge">${esc(p.nombre)}</span>`).join(" ")}`:`<span class="badge">🔒 Periodos cerrados</span>`}</p>`:""}
+ <div class="list">${cs.map(id=>`<button class="item" data-open="${esc(id)}"><span>${esc(cname(id))}</span>${jefeDe().includes(id)?'<span class="badge">Jefe</span>':""}</button>`).join("") || '<div class="card mut">Aún no tiene cursos asignados. Pida al administrador que se los asigne.</div>'}</div>`;
 }
 
 /* ---------- profesor: escribir en un curso ---------- */
@@ -446,12 +446,12 @@ function viewEdit(){
   <div class="add"><input placeholder="Agregar otra…" data-addin="${ai}" aria-label="Agregar en ${esc(Ar.nombre)}"><button class="btn" data-addbtn="${ai}">Agregar</button></div>
   <textarea class="note" placeholder="Comentario (opcional)" data-note="${ai}" aria-label="Comentario">${esc(E.notes[t][Ar.id]||"")}</textarea></div>`}).join("");
  app.innerHTML = `<button class="lnk back" data-nav="home">‹ Mis cursos</button><h1 class="h">${esc(cname(S.cur))}</h1>${multiPer()&&abiertos().length>1?`<label>Periodo<select id="epSel">${abiertos().map(p=>`<option value="${esc(p.id)}" ${p.id==EP()?"selected":""}>${esc(p.nombre)}</option>`).join("")}</select></label>`:multiPer()?`<p style="margin:0"><span class="badge">${esc(pname(EP()))}</span></p>`:""}
- ${ro?`<div class="card" style="background:var(--soft)"><b>🔒 ${abiertos().length?"Periodo cerrado":"Periodos cerrados"}</b><p class="mut" style="margin:4px 0 0">Puedes ver lo que marcaste, pero no cambiarlo. El administrador abre los periodos para escribir.</p></div>`:`<p class="mut" id="st">Se guarda automáticamente</p>${copyPrevHTML()}`}
+ ${ro?`<div class="card" style="background:var(--soft)"><b>🔒 ${abiertos().length?"Periodo cerrado":"Periodos cerrados"}</b><p class="mut" style="margin:4px 0 0">Puede ver lo que marcó, pero no cambiarlo. El administrador abre los periodos para escribir.</p></div>`:`<p class="mut" id="st">Se guarda automáticamente</p>${copyPrevHTML()}`}
  <div class="tabs">${[["f","Fortalezas"],["d","Debilidades"],["n","Notas"]].map(([k,l])=>`<button data-tab="${k}" class="${k}" aria-selected="${t==k}">${l}</button>`).join("")}</div><fieldset class="cols" style="border:0;padding:0;margin:0;min-width:0" ${ro?"disabled":""}>${body}</fieldset>`;
 }
 
 function prevPer(){ const ps=S.cfg.periodos, i=ps.findIndex(p=>p.id==EP()); for (let j=i-1;j>=0;j--) if (S.entryRaw && perData(S.entryRaw,ps[j].id)) return ps[j]; return null; }
-function copyPrevHTML(){ const p = S.entryEmpty && perAbierto(EP()) && prevPer(); return p ? `<div class="card" style="background:var(--soft)"><b>Nuevo periodo: ${esc(pname(EP()))}</b><p class="mut" style="margin:4px 0 0">Puedes empezar en blanco o partir desde lo que marcaste en <b>${esc(p.nombre)}</b> y ajustar lo que cambió.</p><div class="row"><button class="btn" data-copyprev="${esc(p.id)}">Partir desde ${esc(p.nombre)}</button></div></div>` : ""; }
+function copyPrevHTML(){ const p = S.entryEmpty && perAbierto(EP()) && prevPer(); return p ? `<div class="card" style="background:var(--soft)"><b>Nuevo periodo: ${esc(pname(EP()))}</b><p class="mut" style="margin:4px 0 0">Puede empezar en blanco o partir desde lo que marcó en <b>${esc(p.nombre)}</b> y ajustar lo que cambió.</p><div class="row"><button class="btn" data-copyprev="${esc(p.id)}">Partir desde ${esc(p.nombre)}</button></div></div>` : ""; }
 function queueSave(){ const st=$("#st"); if(st) st.textContent="Guardando…"; clearTimeout(saveT); saveT=setTimeout(saveEntry,800); }
 async function saveEntry(){
  clearTimeout(saveT); saveT=null;
@@ -462,7 +462,7 @@ async function saveEntry(){
  per[E.per||PER()] = {sel:E.sel, custom:E.custom, notes:E.notes, txt:E.txt};
  const data = {anio:E.anio, curso:E.curso, email:S.email, nombre:S.prof.nombre||S.email, per};
  try { await setDoc(doc(db,"entradas",E.anio+"__"+E.curso+"__"+S.email), {...data, updatedAt:serverTimestamp()}); S.entryRaw = data; S.entryEmpty = false; const st=$("#st"); if(st) st.textContent="Guardado ✓"; }
- catch(e){ toast("No se pudo guardar. Revisa tu conexión."); const st=$("#st"); if(st) st.textContent="Sin guardar"; }
+ catch(e){ toast("No se pudo guardar. Revise su conexión."); const st=$("#st"); if(st) st.textContent="Sin guardar"; }
 }
 
 /* ---------- resumen (jefe y admin) ---------- */
@@ -527,7 +527,7 @@ function viewJefe(){
  const js = jefeDe();
  app.innerHTML = `<h1 class="h">Jefatura · ${esc(cname(S.jcur))}</h1>
  ${js.length>1?`<label>Curso<select id="jSel">${js.map(id=>`<option value="${esc(id)}" ${id==S.jcur?"selected":""}>${esc(cname(id))}</option>`).join("")}</select></label>`:""}
- ${perSel()}<p class="mut">Aquí ves lo que escribió cada profesor del curso. Solo lectura.</p>
+ ${perSel()}<p class="mut">Aquí ve lo que escribió cada profesor del curso. Solo lectura.</p>
  <div class="row" style="margin-bottom:14px"><button class="btn" data-act="printJ">Imprimir / PDF</button><button class="btn ghost" data-act="copyJ">Copiar texto</button><button class="btn ghost" data-act="reloadJ">Actualizar</button></div>
  ${alumCard(S.jcur)}${aggHTML(S.jcur, S.jents||[])}`;
 }
@@ -540,10 +540,10 @@ async function openUcur(id){
  const mine=(S.res[rk(ANIO(),id)]||[]).find(r=>r.email==S.email); S.myRes=mine?.texto||""; render();
 }
 function viewUTP(){
- if (!S.ucur) { app.innerHTML=`<h1 class="h">Cursos</h1><p class="mut">Como Jefe UTP puedes ver el informe de cada curso y dejar tu perspectiva (opcional).</p>
+ if (!S.ucur) { app.innerHTML=`<h1 class="h">Cursos</h1><p class="mut">Como Jefe UTP puede ver el informe de cada curso y dejar su perspectiva (opcional).</p>
   <div class="list">${S.cursos.map(c=>`<button class="item" data-ucur="${esc(c.id)}"><span>${esc(c.nombre)}<small>Jefe: ${esc(c.jefe?.nombre||"sin asignar")}</small></span><span aria-hidden="true">›</span></button>`).join("")}</div>`; return; }
  app.innerHTML=`<button class="lnk back" data-ucur="">‹ Cursos</button><h1 class="h">${esc(cname(S.ucur))}</h1>${perSel()}
- <div class="card"><label for="myRes">Tu perspectiva como Jefe UTP <span class="mut">(opcional)</span><textarea id="myRes" rows="5" placeholder="Reseña del curso desde la mirada de UTP…">${esc(S.myRes)}</textarea></label><p class="mut" id="stR" style="margin:0">Se guarda automáticamente</p></div>
+ <div class="card"><label for="myRes">Su perspectiva como Jefe UTP <span class="mut">(opcional)</span><textarea id="myRes" rows="5" placeholder="Reseña del curso desde la mirada de UTP…">${esc(S.myRes)}</textarea></label><p class="mut" id="stR" style="margin:0">Se guarda automáticamente</p></div>
  <div class="row" style="margin-bottom:14px"><button class="btn" data-act="printU">Imprimir / PDF</button><button class="btn ghost" data-act="copyU">Copiar texto</button></div>
  ${alumCard(S.ucur)}${aggHTML(S.ucur, S.uents||[])}`;
 }
@@ -570,7 +570,7 @@ function evoHTML(t){
  if (!multiPer()) return "";
  const raw=(S.allRaw||[]).filter(e=>S.stC?e.curso==S.stC:true);
  const cols=S.cfg.periodos.map(p=>{ const es=viewEnts(raw,p.id); const m=new Map(statsCalc(es,t).map(r=>[r.area+"|"+r.txt,r.n])); return {p,N:es.length,m}; }).filter(c=>c.N);
- if (cols.length<2) return `<div class="card"><h3>Evolución por periodo</h3><p class="mut" style="margin:0">Cuando haya respuestas en al menos dos periodos, aquí verás cómo cambió cada elemento.</p></div>`;
+ if (cols.length<2) return `<div class="card"><h3>Evolución por periodo</h3><p class="mut" style="margin:0">Cuando haya respuestas en al menos dos periodos, aquí verá cómo cambió cada elemento.</p></div>`;
  const keys=new Map(); for (const c of cols) for (const [k,n] of c.m) if (n) keys.set(k,1);
  const pct=(c,k)=>Math.round((c.m.get(k)||0)/c.N*100), last=cols[cols.length-1];
  const list=[...keys.keys()].sort((a,b)=>pct(last,b)-pct(last,a)||a.localeCompare(b));
@@ -627,7 +627,7 @@ function viewHist(){
  if (soloJefe) { S.hMode="gen"; if (!S.hcur && jefeDe().length==1) { setTimeout(()=>openHist(jefeDe()[0])); } }
  S.hMode=S.hMode||"gen";
  let h=`<h1 class="h">Historial</h1><p class="mut">Cómo ha ido cambiando un curso año tras año.</p>
- <label>Curso (${ANIO()})<select id="hSel"><option value="">Elige un curso…</option>${(soloJefe?S.cursos.filter(c=>jefeDe().includes(c.id)):S.cursos).map(c=>`<option value="${esc(c.id)}" ${c.id==S.hcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+ <label>Curso (${ANIO()})<select id="hSel"><option value="">Elija un curso…</option>${(soloJefe?S.cursos.filter(c=>jefeDe().includes(c.id)):S.cursos).map(c=>`<option value="${esc(c.id)}" ${c.id==S.hcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
  ${perSel()}${soloJefe?"":`<div class="tabs"><button data-hm="gen" aria-selected="${S.hMode=="gen"}">Misma generación</button><button data-hm="nivel" aria-selected="${S.hMode=="nivel"}">Mismo nivel</button></div>`}
  <p class="mut" style="margin-top:-4px">${S.hMode=="gen"?"Sigue al mismo grupo de alumnos: por ejemplo, 8° Básico "+ANIO()+" fue 7° Básico el año anterior.":"Compara el mismo curso (nivel) en distintos años, con alumnos distintos."}</p>`;
  if (!S.hcur) return app.innerHTML=h;
@@ -644,7 +644,7 @@ function viewHist(){
 /* ---------- UTP: secciones de texto ---------- */
 function viewUtpTx(){
  if (!S.ce) S.ce=clone(S.cfg);
- app.innerHTML = `<h1 class="h">Secciones de texto</h1><p class="mut" style="margin-top:0">Son las preguntas que los profesores responden por escrito en cada curso (pestaña Notas). Puedes cambiarlas, agregar o quitar. Lo que ya escribieron los profesores no se borra.</p>` + textosLista("saveTx");
+ app.innerHTML = `<h1 class="h">Secciones de texto</h1><p class="mut" style="margin-top:0">Son las preguntas que los profesores responden por escrito en cada curso (pestaña Notas). Puede cambiarlas, agregar o quitar. Lo que ya escribieron los profesores no se borra.</p>` + textosLista("saveTx");
 }
 async function saveTx(){
  const textos = S.ce.textos.map(T=>({...T, titulo:(T.titulo||"").trim()||"Sin título", ayuda:T.ayuda||""}));
@@ -670,7 +670,7 @@ function jmInit(){ S.jm={}; for (const c of S.cursos) S.jm[c.id]=(S.profes.find(
 const jmN = () => S.cursos.filter(c=>S.jm[c.id]!=S.jm0[c.id]).length;
 function viewJefs(){
  const n=jmN();
- app.innerHTML = `<h1 class="h">Jefaturas ${ANIO()}</h1><p class="mut" style="margin-top:0">Elige el profesor jefe de cada curso. Puedes elegir a cualquier profesor, aunque hoy no tenga jefatura.</p>
+ app.innerHTML = `<h1 class="h">Jefaturas ${ANIO()}</h1><p class="mut" style="margin-top:0">Elija el profesor jefe de cada curso. Puede elegir a cualquier profesor, aunque hoy no tenga jefatura.</p>
  <div class="olist">${S.cursos.map((c,i)=>{ const em=S.jm[c.id], ch=em!=S.jm0[c.id], otros=em?S.cursos.filter(x=>x.id!=c.id && S.jm[x.id]==em).map(x=>x.nombre):[];
   return `<div class="card" style="margin-bottom:10px;${ch?"border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)":""}"><div class="ordh" style="margin:0"><span class="num">${i+1}</span><b>${esc(c.nombre)}</b></div>
   <label style="margin-bottom:0">Profesor jefe<select data-jm="${esc(c.id)}"><option value="">— Sin profesor jefe —</option>${S.profes.map(p=>`<option value="${esc(p.email)}" ${p.email==em?"selected":""}>${esc(p.nombre||p.email)}</option>`).join("")}</select></label>
@@ -747,19 +747,19 @@ function viewAlum(){
  const cid=S.acur, y=S.ay, ed=puedeAlum(cid,y), edL=puedeLista(cid,y), L=S.al, T=S.at, {d,r,rp}=alumResumen(L), AS=S.cfg.asignaturas;
  const back={jefe:"Jefatura",utp:"Cursos",admin:"Administración",hist:"Historial"}[S.alFrom]||"Volver";
  let h=`<button class="lnk back" data-act="alBack">‹ ${esc(back)}</button><h1 class="h">Alumnos · ${esc(cname(cid))} ${y}</h1>
- <p class="mut" style="margin-top:0">${ed?(edL?"La lista la cargan UTP y los administradores. Disciplina y rendimiento los marcan el profesor jefe, UTP y los administradores. Se guarda automáticamente.":"Marca disciplina y rendimiento de tus alumnos. Se guarda automáticamente."):"Solo lectura."} <span id="stA"></span></p>
+ <p class="mut" style="margin-top:0">${ed?(edL?"La lista la cargan UTP y los administradores. Disciplina y rendimiento los marcan el profesor jefe, UTP y los administradores. Se guarda automáticamente.":"Marque disciplina y rendimiento de sus alumnos. Se guarda automáticamente."):"Solo lectura."} <span id="stA"></span></p>
  <div class="tabs"><button data-at="lista" aria-selected="${T=="lista"}">Lista <small>(${L.length})</small></button><button data-at="disc" class="d" aria-selected="${T=="disc"}">Disciplina <small>(${d})</small></button><button data-at="rend" class="d" aria-selected="${T=="rend"}">Rendimiento <small>(${r})</small></button></div>`;
  if (T=="lista") {
-  if (edL) h+=`<div class="card"><h3 style="margin-top:0">Cargar lista del curso</h3><p class="mut" style="margin-top:0">Pega los nombres, uno por línea. Puedes copiarlos directo desde Excel, Word o el libro de clases (los números de lista se quitan solos). Los que ya están no se repiten.</p>
+  if (edL) h+=`<div class="card"><h3 style="margin-top:0">Cargar lista del curso</h3><p class="mut" style="margin-top:0">Pegue los nombres, uno por línea. Puede copiarlos directo desde Excel, Word o el libro de clases (los números de lista se quitan solos). Los que ya están no se repiten.</p>
    <textarea id="alBulk" rows="6" placeholder="Pérez Soto, María&#10;González Rojas, Juan&#10;…"></textarea><div class="row"><button class="btn" data-act="alAdd">Agregar a la lista</button>${L.length>1?`<button class="btn ghost" data-act="alSort">Ordenar A → Z</button>`:""}</div>
-   ${S.alPrev?`<p style="margin:12px 0 0">O trae los nombres de <b>${esc(cname(S.alPrev.cid))} ${S.alPrev.y}</b> (${S.alPrev.n} alumnos, el mismo grupo del año pasado). Las marcas de disciplina y rendimiento parten en blanco.</p><div class="row"><button class="btn ghost" data-act="alPrev">Traer lista de ${esc(cname(S.alPrev.cid))} ${S.alPrev.y}</button></div>`:""}</div>`;
+   ${S.alPrev?`<p style="margin:12px 0 0">O traiga los nombres de <b>${esc(cname(S.alPrev.cid))} ${S.alPrev.y}</b> (${S.alPrev.n} alumnos, el mismo grupo del año pasado). Las marcas de disciplina y rendimiento parten en blanco.</p><div class="row"><button class="btn ghost" data-act="alPrev">Traer lista de ${esc(cname(S.alPrev.cid))} ${S.alPrev.y}</button></div>`:""}</div>`;
   h+= L.length ? `<div class="card"><h3 style="margin-top:0">${L.length} alumnos</h3>${L.map((a,i)=>`<div class="row" style="margin:0 0 6px;align-items:center;min-height:32px"><span class="mut" style="width:26px;text-align:right;flex:none">${i+1}.</span>${edL?`<input data-aln="${i}" value="${esc(a.n)}" aria-label="Nombre del alumno"><button class="btn ghost sm" data-aldel="${i}" aria-label="Quitar a ${esc(a.n)}">Quitar</button>`:`<span>${esc(a.n)}</span>`}</div>`).join("")}</div>`
    : `<div class="card mut">${edL?"La lista está vacía.":"Aún no se ha cargado la lista del curso. La carga UTP o el administrador."}</div>`;
  } else if (!L.length) {
   h+=`<div class="card mut">${edL?"Primero carga la lista del curso en la pestaña <b>Lista</b>.":"Aún no se ha cargado la lista del curso. La carga UTP o el administrador."}</div>`;
  } else {
   const disc = T=="disc";
-  h+=`<p class="mut">${disc?"Toca un alumno para marcar si tiene <b>problemas de disciplina</b> a considerar para el próximo año.":"Toca un alumno para marcar si tiene <b>rendimiento académico bajo</b>, si estuvo en riesgo de repetir y en qué asignaturas está más bajo."}</p><div class="card d" style="padding:6px 14px">`;
+  h+=`<p class="mut">${disc?"Toque un alumno para marcar si tiene <b>problemas de disciplina</b> a considerar para el próximo año.":"Toque un alumno para marcar si tiene <b>rendimiento académico bajo</b>, si estuvo en riesgo de repetir y en qué asignaturas está más bajo."}</p><div class="card d" style="padding:6px 14px">`;
   h+=L.map((a,i)=>{
    const on = disc ? a.d : a.r, open = S.alOpen==a.id;
    const res = disc ? (a.d?`<span class="badge" style="background:var(--acc);color:#fff">Disciplina</span>`:"")
@@ -819,7 +819,7 @@ function admProf(){
  const q=(S.qP||"").toLowerCase(), list=S.profes.filter(p=>(p.nombre+" "+p.email).toLowerCase().includes(q));
  return `${S.openP=="__new" ? profEditor({email:"",nuevo:1}) : `<button class="btn big" data-act="newP" style="margin-bottom:12px">+ Agregar profesor</button>`}
  <details class="card" ${S.bulkOpen?"open":""}><summary style="font-weight:800;cursor:pointer;min-height:28px">Subir lista desde Excel o Word</summary>
- <p class="mut">Copia desde Excel o Word las columnas <b>Nombre</b> y <b>Correo</b> y pégalas aquí. Después asignas los cursos marcando casillas en <b>Asignar cursos</b>.</p>
+ <p class="mut">Copie desde Excel o Word las columnas <b>Nombre</b> y <b>Correo</b> y pégalas aquí. Después asignas los cursos marcando casillas en <b>Asignar cursos</b>.</p>
  <textarea id="bulkP" rows="6" placeholder="María Pérez&#9;mariaperez.cal@${DOMINIO}&#10;Juan Soto&#9;juansoto.cal@${DOMINIO}"></textarea>
  <div class="row"><label class="btn ghost file" style="display:grid;place-items:center;margin:0">Elegir archivo .csv<input type="file" id="csvP" accept=".csv,.txt,.tsv"></label><button class="btn" data-act="bulkP">Cargar profesores</button></div>
  ${S.bulkRes?`<div class="card" style="margin:12px 0 0;background:var(--soft)">${S.bulkRes}</div>`:""}</details>
@@ -829,10 +829,10 @@ function admProf(){
 }
 function profEditor(p){
  const ed=S.ed, jefeDeOtro=id=>S.profes.find(x=>x.email!=p.email&&x.jefeDe.includes(id));
- return `<div class="card"><button class="item fold" data-act="closeP" aria-expanded="true"><span>${p.nuevo?"Nuevo profesor":esc(p.nombre||p.email)}${p.nuevo?"":`<small>${esc(p.email)}</small>`}</span><span aria-hidden="true">▴</span></button><label>Nombre<input id="eNom" value="${esc(ed.nombre)}"></label><label>Correo institucional<input id="eMail" type="email" inputmode="email" autocomplete="off" placeholder="nombreapellido.cal@${DOMINIO}" value="${esc(ed.email||"")}"></label>${p.nuevo?"":`<p class="mut" style="margin:-4px 0 0">Si el correo quedó mal escrito, corrígelo aquí y toca Guardar.</p>`}
+ return `<div class="card"><button class="item fold" data-act="closeP" aria-expanded="true"><span>${p.nuevo?"Nuevo profesor":esc(p.nombre||p.email)}${p.nuevo?"":`<small>${esc(p.email)}</small>`}</span><span aria-hidden="true">▴</span></button><label>Nombre<input id="eNom" value="${esc(ed.nombre)}"></label><label>Correo institucional<input id="eMail" type="email" inputmode="email" autocomplete="off" placeholder="nombreapellido.cal@${DOMINIO}" value="${esc(ed.email||"")}"></label>${p.nuevo?"":`<p class="mut" style="margin:-4px 0 0">Si el correo quedó mal escrito, corríjalo aquí y toque Guardar.</p>`}
  <label>Profesor jefe de<select id="eJefe"><option value="">Ninguno</option>${S.cursos.map(c=>{const o=jefeDeOtro(c.id);return `<option value="${esc(c.id)}" ${ed.jefe==c.id?"selected":""}>${esc(c.nombre)}${o?" (ahora: "+esc(o.nombre||o.email)+")":""}</option>`}).join("")}</select></label>
  <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="eUtp" ${ed.utp?"checked":""} style="width:22px;height:22px;accent-color:var(--main)"> Jefe UTP <span class="mut" style="font-weight:400">(ve todos los cursos)</span></label>
- <b>Cursos donde hace clases</b><p class="mut" style="margin:2px 0 8px">Toca para marcar o desmarcar.</p>
+ <b>Cursos donde hace clases</b><p class="mut" style="margin:2px 0 8px">Toque para marcar o desmarcar.</p>
  <div class="chips">${S.cursos.map(c=>chip(ed.cursos.includes(c.id),c.nombre,`data-ec="${esc(c.id)}"`)).join("") || '<span class="mut">Primero crea los cursos.</span>'}</div>
  <div class="row"><button class="btn" data-act="saveP">Guardar</button><button class="btn ghost" data-act="closeP">Cerrar</button>${p.nuevo?"":(MAIL_ON?'<button class="btn ghost" data-act="mailP">Reenviar correo de bienvenida</button>':"")+'<button class="btn red" data-act="delP">Eliminar</button>'}</div>${p.nuevo&&MAIL_ON?`<p class="mut" style="margin:8px 0 0">Al guardar, se le enviará un correo de bienvenida con el enlace a la plataforma.</p>`:""}</div>`;
 }
@@ -845,9 +845,9 @@ function mxSync(){ S.mxCh=new Set(); S.mxN=0;
 function admAsig(){
  if (!S.mx) mxInit();
  if (!S.cursos.length) return '<p class="mut">Primero crea los cursos en la pestaña Cursos.</p>';
- if (!S.profes.length) return '<p class="mut">Primero sube los profesores en la pestaña Profesores.</p>';
+ if (!S.profes.length) return '<p class="mut">Primero suba los profesores en la pestaña Profesores.</p>';
  const q=(S.qA||"").toLowerCase(), ps=S.profes.filter(p=>(p.nombre+" "+p.email).toLowerCase().includes(q));
- return `<p class="mut" style="margin-top:0">Marca los cursos donde hace clases cada profesor, de qué curso es jefe y quién es Jefe UTP. Desliza la tabla hacia el lado para ver todos los cursos.</p>
+ return `<p class="mut" style="margin-top:0">Marque los cursos donde hace clases cada profesor, de qué curso es jefe y quién es Jefe UTP. Desliza la tabla hacia el lado para ver todos los cursos.</p>
  <input id="qA" placeholder="Buscar profesor" value="${esc(S.qA||"")}" aria-label="Buscar profesor" style="margin-bottom:10px">
  <div class="mxw"><table class="mx"><thead><tr><th class="pn">Profesor</th><th>UTP</th><th>Jefe de</th>${S.cursos.map(c=>`<th>${esc(c.nombre)}</th>`).join("")}</tr></thead><tbody>
  ${ps.map(p=>{const m=S.mx[p.email]||(S.mx[p.email]={cursos:[],jefe:""});return `<tr data-row="${esc(p.email)}" class="${S.mxCh.has(p.email)?"ch":""}"><th class="pn">${esc(p.nombre||p.email)}<small>${esc(p.email.split("@")[0])}</small></th>
@@ -872,7 +872,7 @@ const nextY = () => [...S.cfg.anios].filter(y=>y>ANIO()).sort((a,b)=>a-b)[0] ?? 
 function admPer(){
  if (!S.pe) S.pe=clone(S.cfg.periodos);
  const ch = JSON.stringify(S.pe)!=JSON.stringify(S.cfg.periodos);
- return `<div class="card"><h3>Periodos de evaluación ${ANIO()}</h3><p class="mut" style="margin-top:0">Divide el año en periodos (por ejemplo Diagnóstico, 1er semestre, 2º semestre) para evaluar los mismos criterios varias veces y ver si hay cambios. Los profesores solo pueden escribir o editar en los periodos <b>abiertos</b> del año ${ANIO()}. Lo de un periodo cerrado queda guardado y se puede ver, pero no cambiar.</p>
+ return `<div class="card"><h3>Periodos de evaluación ${ANIO()}</h3><p class="mut" style="margin-top:0">Divida el año en periodos (por ejemplo Diagnóstico, 1er semestre, 2º semestre) para evaluar los mismos criterios varias veces y ver si hay cambios. Los profesores solo pueden escribir o editar en los periodos <b>abiertos</b> del año ${ANIO()}. Lo de un periodo cerrado queda guardado y se puede ver, pero no cambiar.</p>
  ${S.pe.map((p,i)=>`<div class="card" style="margin:0 0 8px;padding:10px;background:var(--soft)"><div class="row" style="margin:0"><input data-pn="${i}" value="${esc(p.nombre)}" aria-label="Nombre del periodo"><button class="btn red sm" data-pdel="${i}" ${S.pe.length<2?"disabled":""}>Quitar</button></div>
   <div class="seg" style="margin:8px 0 0"><button data-pab="${i}|1" aria-pressed="${!!p.abierto}">🔓 Abierto</button><button data-pab="${i}|0" aria-pressed="${!p.abierto}">🔒 Cerrado</button></div></div>`).join("")}
  <div class="row"><button class="btn ghost" data-act="padd">+ Agregar periodo</button><button class="btn" data-act="savePer" ${ch?"":"disabled"}>Guardar periodos</button></div></div>`;
@@ -880,9 +880,9 @@ function admPer(){
 async function savePer(){
  const ps=S.pe.map(p=>({id:p.id,nombre:(p.nombre||"").trim()||"Periodo",abierto:!!p.abierto}));
  const quit=S.cfg.periodos.filter(p=>!ps.some(x=>x.id==p.id));
- if (quit.length && !await ask(`Vas a quitar ${quit.length==1?"el periodo":"los periodos"} ${quit.map(p=>`"${p.nombre}"`).join(", ")}.\n\nLo que los profesores registraron ahí dejará de mostrarse en informes y estadísticas.`,"Sí, quitar")) return;
+ if (quit.length && !await ask(`Va a quitar ${quit.length==1?"el periodo":"los periodos"} ${quit.map(p=>`"${p.nombre}"`).join(", ")}.\n\nLo que los profesores registraron ahí dejará de mostrarse en informes y estadísticas.`,"Sí, quitar")) return;
  const cierra=ps.filter(p=>!p.abierto && S.cfg.periodos.some(o=>o.id==p.id&&o.abierto));
- if (cierra.length && !await ask(`Vas a cerrar ${cierra.map(p=>`"${p.nombre}"`).join(", ")}.\n\nLos profesores ya no podrán cambiar lo que escribieron ahí (queda guardado y se puede ver). Puedes volver a abrirlo cuando quieras.`,"Sí, cerrar","Cerrar periodo")) return;
+ if (cierra.length && !await ask(`Va a cerrar ${cierra.map(p=>`"${p.nombre}"`).join(", ")}.\n\nLos profesores ya no podrán cambiar lo que escribieron ahí (queda guardado y se puede ver). Puede volver a abrirlo cuando quiera.`,"Sí, cerrar","Cerrar periodo")) return;
  if (!ps.some(p=>p.abierto) && !await ask("Todos los periodos quedarán cerrados: nadie podrá escribir ni editar hasta que abras alguno.","Sí, cerrar todos","Cerrar todo")) return;
  const c={...clone(S.cfg), periodos:ps, abiertos:ps.filter(p=>p.abierto).map(p=>p.id)}; delete c.periodo;
  try { const b=writeBatch(db); if (quit.length) papel(b,"config",`Quitó ${quit.length==1?"el periodo":"los periodos"} ${quit.map(p=>p.nombre).join(", ")}`,[{col:"config",id:"app",data:{periodos:S.cfg.periodos,abiertos:S.cfg.abiertos}}]); b.set(doc(db,"config","app"),c); await b.commit(); S.cfg=c; S.ce={...S.ce,periodos:c.periodos,abiertos:c.abiertos}; S.pe=null; S.pv=null; toast("Periodos guardados ✓"); render(); } catch(e){ toast("Error al guardar: "+e.code); }
@@ -895,8 +895,8 @@ function admAnio(){
  <label style="display:flex;gap:10px;align-items:flex-start;font-weight:600"><input type="radio" name="keep" value="1" checked style="width:22px;height:22px;flex:none;accent-color:var(--main)"> Mantener las asignaciones (cursos, profesores jefe y UTP) y ajustarlas después</label>
  <label style="display:flex;gap:10px;align-items:flex-start;font-weight:600"><input type="radio" name="keep" value="0" style="width:22px;height:22px;flex:none;accent-color:var(--main)"> Empezar las asignaciones de cursos y jefaturas en blanco (se mantiene UTP)</label>
  <div class="row"><button class="btn" data-act="newYear">Comenzar ${n}</button></div></div>
- <div class="card"><h3>Agregar un año</h3><p class="mut" style="margin-top:0">Deja preparado un año futuro sin cambiar el actual. Después lo activas aquí abajo.</p><div class="row" style="margin:0"><input id="addY" type="number" inputmode="numeric" min="2020" max="2100" value="${Math.max(...S.cfg.anios)+1}" aria-label="Año"><button class="btn" data-act="addYear">Agregar</button></div><p class="mut" style="margin-bottom:0">Años registrados: ${[...S.cfg.anios].join(", ")}</p></div>
- ${S.cfg.anios.length>1?`<div class="card"><h3>Cambiar el año actual</h3><p class="mut" style="margin-top:0">Solo si necesitas volver a un año anterior para seguir escribiendo en él.</p>${yearSel("ayr",y)}</div>`:""}`;
+ <div class="card"><h3>Agregar un año</h3><p class="mut" style="margin-top:0">Deje preparado un año futuro sin cambiar el actual. Después lo activas aquí abajo.</p><div class="row" style="margin:0"><input id="addY" type="number" inputmode="numeric" min="2020" max="2100" value="${Math.max(...S.cfg.anios)+1}" aria-label="Año"><button class="btn" data-act="addYear">Agregar</button></div><p class="mut" style="margin-bottom:0">Años registrados: ${[...S.cfg.anios].join(", ")}</p></div>
+ ${S.cfg.anios.length>1?`<div class="card"><h3>Cambiar el año actual</h3><p class="mut" style="margin-top:0">Solo si necesita volver a un año anterior para seguir escribiendo en él.</p>${yearSel("ayr",y)}</div>`:""}`;
 }
 async function newYear(){
  const n=nextY(), keep=document.querySelector('input[name=keep]:checked')?.value=="1";
@@ -909,7 +909,7 @@ async function newYear(){
  try { await b.commit(); LS.set("tc-brand",{colegio:c.colegio,logo:c.logo,titulo:c.titulo,anio:c.anio}); toast("Año "+n+" iniciado ✓"); S.mx=null; render(); } catch(e){ toast("Error: "+e.code); }
 }
 function admCursos(){
- return `<div class="card"><h3>Agregar cursos</h3><p class="mut" style="margin-top:0">Uno por línea, en el orden en que quieres verlos.</p><textarea id="bulkC" placeholder="1° Básico A&#10;1° Básico B"></textarea><div class="row"><button class="btn" data-act="bulkC">Agregar cursos</button></div></div>
+ return `<div class="card"><h3>Agregar cursos</h3><p class="mut" style="margin-top:0">Uno por línea, en el orden en que quiere verlos.</p><textarea id="bulkC" placeholder="1° Básico A&#10;1° Básico B"></textarea><div class="row"><button class="btn" data-act="bulkC">Agregar cursos</button></div></div>
  <div class="olist">${S.cursos.map((c,i)=>`<div class="card" data-mk="c${c.id}"><div class="ordh"><span class="num">${i+1}</span><b>${esc(c.nombre)}</b><span class="ord"><button class="btn ghost sm" data-up="${i}" aria-label="Subir" ${i==0?"disabled":""}>↑</button><button class="btn ghost sm" data-up="${i+1}" aria-label="Bajar" ${i==S.cursos.length-1?"disabled":""}>↓</button></span></div><div class="row" style="margin:0"><input data-cn="${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre del curso"><button class="btn red sm" data-delc="${esc(c.id)}">Borrar</button></div><p class="mut" style="margin:8px 0 0">Jefe: ${esc(c.jefe?.nombre||"sin asignar")} · ${(c.profes||[]).length} profesores${(c.profes||[]).length?": "+esc(c.profes.map(p=>p.nombre||p.email).join(", ")):""}</p></div>`).join("") || '<p class="mut">Sin cursos todavía.</p>'}</div>`;
 }
 function admCheck(){
@@ -935,7 +935,7 @@ function admMemb(){
  const c=S.ce;
  return `<p class="mut">Encabezado del informe impreso. Aparece en la esquina superior izquierda de la primera hoja.</p>
  <div class="logoPrev"><img src="${esc(c.logo||LOGO_A)}" alt="Logo"><div><b>${esc((c.colegio||"").toUpperCase())}</b><br><small>${esc(c.direccion)}</small><br><small><i>${c.lema?"“"+esc(c.lema)+"”":""}</i></small></div></div>
- <div class="card" style="margin-top:12px"><b>Logo</b><p class="mut" style="margin:2px 0 8px">Por defecto se usa la A de Educación Adventista. Puedes subir otro (PNG o JPG, idealmente con fondo transparente).</p>
+ <div class="card" style="margin-top:12px"><b>Logo</b><p class="mut" style="margin:2px 0 8px">Por defecto se usa la A de Educación Adventista. Puede subir otro (PNG o JPG, idealmente con fondo transparente).</p>
  <div class="row" style="margin:0"><label class="btn ghost file" style="display:grid;place-items:center;margin:0">Subir logo<input type="file" id="logoF" accept="image/png,image/jpeg,image/webp"></label>${c.logo?'<button class="btn red sm" data-act="logoDel">Volver a la A</button>':""}</div>
  <label>Nombre del colegio<input data-ct="colegio" value="${esc(c.colegio)}"></label>
  <label>Dirección<input data-ct="direccion" value="${esc(c.direccion)}"></label>
@@ -969,12 +969,12 @@ async function printRep(cid, ents, y=ANIO()){
  h+=`<div class="firmas"><div>Profesor(a) jefe saliente<br>${esc(jf?.nombre||"")}</div><div>Profesor(a) jefe entrante</div><div>Jefe(a) UTP</div></div>
  <div class="ft">${esc(K.colegio)} · Informe de traspaso ${esc(cname(cid))} ${y} · Documento de uso interno y confidencial</div>`;
  $("#print").innerHTML='<table class="pg"><thead><tr><td><div style="height:14mm"></div></td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody><tfoot><tr><td><div style="height:18mm"></div></td></tr></tfoot></table>';
- const img=$("#print img"), go=()=>setTimeout(()=>{ try{ window.print(); }catch(e){ toast("Tu navegador no permite imprimir desde aquí"); } },150);
+ const img=$("#print img"), go=()=>setTimeout(()=>{ try{ window.print(); }catch(e){ toast("Su navegador no permite imprimir desde aquí"); } },150);
  if (img && !img.complete) { img.onload=go; img.onerror=go; } else go();
 }
 function admVer(){
  S.vy=S.vy||ANIO();
- return `${S.cfg.anios.length>1?yearSel("vyr",S.vy):""}${perSel()}<label>Curso<select id="vSel"><option value="">Elige un curso…</option>${S.cursos.map(c=>`<option value="${esc(c.id)}" ${c.id==S.vcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+ return `${S.cfg.anios.length>1?yearSel("vyr",S.vy):""}${perSel()}<label>Curso<select id="vSel"><option value="">Elija un curso…</option>${S.cursos.map(c=>`<option value="${esc(c.id)}" ${c.id==S.vcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
  ${S.vcur&&S.vents?`<div class="row" style="margin-bottom:14px"><button class="btn" data-act="printV">Imprimir / PDF</button><button class="btn ghost" data-act="copyV">Copiar texto</button></div>${alumCard(S.vcur,S.vy)}${aggHTML(S.vcur,S.vents,S.isSuper?1:0,S.vy)}`:""}`;
 }
 const TIPOS = {profesor:"Profesor", curso:"Curso", respuesta:"Respuesta de profesor", config:"Checklist, preguntas o membrete", asignaciones:"Asignaciones"};
@@ -989,11 +989,11 @@ function admPapelera(){
  if (S.pap===undefined) { setTimeout(loadPapelera); return '<p class="mut">Cargando…</p>'; }
  if (S.pap===null) return '<p class="mut">Cargando…</p>';
  const pend=S.pap.filter(x=>!x.restaurado);
- return `<div class="card"><h3>Papelera</h3><p class="mut" style="margin-top:0">Aquí queda una copia de cómo estaba todo <b>antes</b> de cada cambio: cuando un administrador edita, agrega o quita elementos de la checklist o preguntas de texto, cambia el membrete, o borra profesores, cursos, periodos o asignaciones. Solo tú la ves y puedes restaurarla.</p>
+ return `<div class="card"><h3>Papelera</h3><p class="mut" style="margin-top:0">Aquí queda una copia de cómo estaba todo <b>antes</b> de cada cambio: cuando un administrador edita, agrega o quita elementos de la checklist o preguntas de texto, cambia el membrete, o borra profesores, cursos, periodos o asignaciones. Solo usted la ve y puede restaurarla.</p>
  ${pend.length?pend.map(x=>`<div class="card" style="margin:0 0 10px;background:var(--soft)"><b>${esc(x.desc||"")}</b><p class="mut" style="margin:4px 0 0">${esc(TIPOS[x.tipo]||x.tipo)} · ${esc(x.porNombre||x.por)} · ${esc(fFecha(x.fecha))}</p>
   <div class="row"><button class="btn sm" data-restore="${esc(x._id)}">Restaurar</button><button class="btn ghost sm" data-papdel="${esc(x._id)}">Descartar</button></div></div>`).join(""):'<p class="mut" style="margin:0">La papelera está vacía.</p>'}
  ${S.pap.length>pend.length?`<details><summary class="mut">Ya restaurados (${S.pap.length-pend.length})</summary>${S.pap.filter(x=>x.restaurado).map(x=>`<p class="mut" style="margin:6px 0">${esc(x.desc)} · ${esc(fFecha(x.fecha))}</p>`).join("")}</details>`:""}</div>
- <div class="card"><h3>Respaldo completo</h3><p class="mut" style="margin-top:0">Descarga en un archivo todo lo de la plataforma: configuración, cursos, profesores, administradores, respuestas de todos los años y reseñas de UTP. Guárdalo en tu computador o Drive, por ejemplo una vez al mes.</p>
+ <div class="card"><h3>Respaldo completo</h3><p class="mut" style="margin-top:0">Descargue en un archivo todo lo de la plataforma: configuración, cursos, profesores, administradores, respuestas de todos los años y reseñas de UTP. Guárdelo en su computador o Drive, por ejemplo una vez al mes.</p>
  <div class="row"><button class="btn" data-act="backup">Descargar respaldo</button></div>
  <p class="mut" style="margin:14px 0 4px"><b>Restaurar desde un respaldo:</b> vuelve a poner todo lo que trae el archivo. Lo que se creó después del respaldo no se borra.</p>
  <label class="btn ghost file" style="display:inline-grid;place-items:center">Elegir archivo de respaldo<input type="file" id="restoreF" accept=".json,application/json"></label></div>`;
@@ -1001,7 +1001,7 @@ function admPapelera(){
 async function restaurar(id){
  const x=S.pap.find(p=>p._id==id); if(!x) return;
  const dc=x.docs||[], cfg=dc.some(d=>d.col=="config");
- if (!await ask(`Vas a restaurar:\n\n${x.desc}\n\n${cfg?"La checklist, las preguntas de texto y el membrete vuelven a quedar exactamente como estaban ANTES de ese cambio. Si después hubo otros cambios en la configuración, también se deshacen.":"Se recupera tal como estaba en ese momento."}`,"Sí, restaurar","Restaurar")) return;
+ if (!await ask(`Va a restaurar:\n\n${x.desc}\n\n${cfg?"La checklist, las preguntas de texto y el membrete vuelven a quedar exactamente como estaban ANTES de ese cambio. Si después hubo otros cambios en la configuración, también se deshacen.":"Se recupera tal como estaba en ese momento."}`,"Sí, restaurar","Restaurar")) return;
  try {
   const b=writeBatch(db);
   for (const d of dc) b.set(doc(db,d.col,d.id), d.data, d.col=="config"?{merge:true}:{});
@@ -1036,7 +1036,7 @@ async function restoreFile(f){
  let j; try { j=JSON.parse(await f.text()); } catch(e){ return toast("El archivo no es un respaldo válido"); }
  if (j.app!="traspaso-curso" || !j.datos) return toast("El archivo no es un respaldo de esta plataforma");
  const n=Object.values(j.datos).reduce((a,o)=>a+Object.keys(o).length,0);
- if (!await ask(`Vas a restaurar el respaldo del ${new Date(j.creado).toLocaleString("es-CL")} (${n} registros).\n\nTodo lo que trae el archivo vuelve a quedar como estaba en ese momento. Lo creado después del respaldo se mantiene.`,"Sí, restaurar","Restaurar respaldo")) return;
+ if (!await ask(`Va a restaurar el respaldo del ${new Date(j.creado).toLocaleString("es-CL")} (${n} registros).\n\nTodo lo que trae el archivo vuelve a quedar como estaba en ese momento. Lo creado después del respaldo se mantiene.`,"Sí, restaurar","Restaurar respaldo")) return;
  toast("Restaurando…");
  try {
   const ops=[]; for (const c of COLS) for (const [id,d] of Object.entries(j.datos[c]||{})) ops.push(b=>b.set(doc(db,c,id),dec(d)));
@@ -1046,7 +1046,7 @@ async function restoreFile(f){
 function admAdmins(){
  return `<div class="card"><b>Administrador principal</b><p class="mut" style="margin:4px 0 0">${esc(SUPER.join(", "))}</p></div>
  ${S.admins.map(a=>`<div class="card row" style="margin-top:0"><span style="flex:1">${esc(a)}</span>${S.isSuper?`<button class="btn red sm" data-deladm="${esc(a)}">Quitar</button>`:""}</div>`).join("")}
- ${S.isSuper?`<div class="card"><h3>Agregar administrador</h3><p class="mut" style="margin-top:0">Un administrador puede hacer todo lo mismo que tú: profesores, cursos, checklist, membrete, años, ver e imprimir todos los informes y estadísticas. Lo único que no puede es agregar o quitar administradores. Si además es profesor, también escribe en sus cursos.</p><div class="row" style="margin:0"><input id="newAdm" type="email" placeholder="nombreapellido.cal@${DOMINIO}"><button class="btn" data-act="addAdm">Agregar</button></div></div>`:'<p class="mut">Solo el administrador principal puede agregar o quitar administradores.</p>'}`;
+ ${S.isSuper?`<div class="card"><h3>Agregar administrador</h3><p class="mut" style="margin-top:0">Un administrador puede hacer todo lo mismo que usted: profesores, cursos, checklist, membrete, años, ver e imprimir todos los informes y estadísticas. Lo único que no puede es agregar o quitar administradores. Si además es profesor, también escribe en sus cursos.</p><div class="row" style="margin:0"><input id="newAdm" type="email" placeholder="nombreapellido.cal@${DOMINIO}"><button class="btn" data-act="addAdm">Agregar</button></div></div>`:'<p class="mut">Solo el administrador principal puede agregar o quitar administradores.</p>'}`;
 }
 
 /* --- acciones admin --- */
@@ -1110,7 +1110,7 @@ async function bulkProfes(){
  for (const p of S.profes) b.set(doc(db,"profesores",p.email), p);
  syncCursos(b);
  try { await b.commit(); S.profes.sort((x,y)=>(x.nombre||x.email).localeCompare(y.nombre||y.email));
-  S.bulkOpen=1; S.bulkRes=`<b>${ok} profesores guardados ✓</b>${nuevos.length&&MAIL_ON?`<p class="mut" style="margin:6px 0 0" id="mailRes">Enviando correo de bienvenida a ${nuevos.length} profesor(es) nuevo(s)…</p>`:""}<div class="row"><button class="btn" data-sub="asig">Asignar cursos ›</button></div>${skip.length?`<p class="mut" style="margin:6px 0 0">Omitidos (no son @${DOMINIO}): ${esc(skip.join(", "))}</p>`:""}${nf.size?`<p class="mut" style="margin:6px 0 0">Cursos no reconocidos (revisa que existan en Cursos o asígnalos a mano): <b>${esc([...nf].join(", "))}</b></p>`:""}`;
+  S.bulkOpen=1; S.bulkRes=`<b>${ok} profesores guardados ✓</b>${nuevos.length&&MAIL_ON?`<p class="mut" style="margin:6px 0 0" id="mailRes">Enviando correo de bienvenida a ${nuevos.length} profesor(es) nuevo(s)…</p>`:""}<div class="row"><button class="btn" data-sub="asig">Asignar cursos ›</button></div>${skip.length?`<p class="mut" style="margin:6px 0 0">Omitidos (no son @${DOMINIO}): ${esc(skip.join(", "))}</p>`:""}${nf.size?`<p class="mut" style="margin:6px 0 0">Cursos no reconocidos (revise que existan en Cursos o asígnelos a mano): <b>${esc([...nf].join(", "))}</b></p>`:""}`;
   render();
   if (nuevos.length && MAIL_ON) { const n=await avisar(nuevos); const msg = n==null?"No se pudo enviar el correo de bienvenida.":`Correo de bienvenida enviado a ${n} de ${nuevos.length} profesor(es) nuevo(s) ✓`; S.bulkRes=S.bulkRes.replace(/<p class="mut" style="margin:6px 0 0" id="mailRes">[^<]*<\/p>/,`<p class="mut" style="margin:6px 0 0">${msg}</p>`); if(S.view=="admin") render(); else toast(msg); } }
  catch(e){ toast("Error al guardar: "+e.code); }
@@ -1119,7 +1119,7 @@ async function saveProf(){
  let p = S.profes.find(x=>x.email==S.openP);
  if (S.openP=="__new") {
   const em=($("#eMail").value||"").trim().toLowerCase();
-  if (!em.endsWith("@"+DOMINIO) || !/^[^@\s]+@[^@\s]+$/.test(em)) return toast("Escribe un correo @"+DOMINIO);
+  if (!em.endsWith("@"+DOMINIO) || !/^[^@\s]+@[^@\s]+$/.test(em)) return toast("Escriba un correo @"+DOMINIO);
   if (S.profes.some(x=>x.email==em)) return toast("Ese correo ya está registrado");
   p={email:em,nombre:"",cursos:[],jefeDe:[]}; S.profes.push(p); S.profes.sort((x,y)=>(x.nombre||x.email).localeCompare(y.nombre||y.email));
  }
@@ -1128,9 +1128,9 @@ async function saveProf(){
  let cambioMail = null, quitoAlgo = "", p0 = profDoc(p);
  if (!esNuevo) { const em=($("#eMail")?.value||"").trim().toLowerCase();
   if (em && em!=p.email) {
-   if (!em.endsWith("@"+DOMINIO) || !/^[^@\s]+@[^@\s]+$/.test(em)) return toast("Escribe un correo @"+DOMINIO);
+   if (!em.endsWith("@"+DOMINIO) || !/^[^@\s]+@[^@\s]+$/.test(em)) return toast("Escriba un correo @"+DOMINIO);
    if (S.profes.some(x=>x.email==em)) return toast("Ese correo ya está registrado");
-   if (!await ask(`Vas a cambiar el correo de ${p.nombre||p.email}:\n\n${p.email}\n→ ${em}\n\nDesde ahora deberá ingresar con el correo nuevo. Lo que haya escrito con el correo anterior no se traspasa.`,"Sí, cambiar","Cambiar correo")) return;
+   if (!await ask(`Va a cambiar el correo de ${p.nombre||p.email}:\n\n${p.email}\n→ ${em}\n\nDesde ahora deberá ingresar con el correo nuevo. Lo que haya escrito con el correo anterior no se traspasa.`,"Sí, cambiar","Cambiar correo")) return;
    cambioMail = p.email; } }
  if (!esNuevo) { const qc=(p.cursos||[]).filter(id=>!S.ed.cursos.includes(id)).map(cname), qj=(p.jefeDe||[]).filter(id=>id!=jefe).map(cname), parts=[]; if(qc.length) parts.push("Cursos: "+qc.join(", ")); if(qj.length) parts.push("Jefatura de "+qj.join(", ")); if(p.utp && !$("#eUtp")?.checked) parts.push("Perfil Jefe UTP");
   quitoAlgo = parts.join("; ");
@@ -1150,7 +1150,7 @@ async function mailProf(){
  toast("Enviando…"); const n=await avisar([p.email]); toast(n?"Correo enviado ✓":"No se pudo enviar el correo");
 }
 async function delProf(){
- const p = S.profes.find(x=>x.email==S.openP); if(!p || !await ask(`Vas a eliminar a ${p.nombre||p.email} de la plataforma.\n\nYa no podrá ingresar. Lo que escribió se mantiene.\n\n¿Quieres continuar?`,"Sí, eliminar")) return;
+ const p = S.profes.find(x=>x.email==S.openP); if(!p || !await ask(`Va a eliminar a ${p.nombre||p.email} de la plataforma.\n\nYa no podrá ingresar. Lo que escribió se mantiene.\n\n¿Desea continuar?`,"Sí, eliminar")) return;
  S.profes = S.profes.filter(x=>x!==p); const b=writeBatch(db); papel(b,"profesor",`Eliminó al profesor ${p.nombre||p.email}`,[profDoc(p)]); b.delete(doc(db,"profesores",p.email)); syncCursos(b);
  try { await b.commit(); S.openP=null; toast("Eliminado"); render(); } catch(e){ toast("Error: "+e.code); }
 }
@@ -1162,7 +1162,7 @@ async function bulkCursos(){
  try { await b.commit(); toast(names.length+" cursos agregados"); render(); } catch(e){ toast("Error: "+e.code); }
 }
 async function delCurso(id){
- if (!await ask(`Vas a borrar el curso ${cname(id)}.\n\nSe quitará de todos los profesores asignados y de su jefatura.\n\n¿Quieres continuar?`)) return;
+ if (!await ask(`Va a borrar el curso ${cname(id)}.\n\nSe quitará de todos los profesores asignados y de su jefatura.\n\n¿Desea continuar?`)) return;
  const b = writeBatch(db), c0 = S.cursos.find(c=>c.id==id)||{};
  papel(b,"curso",`Borró el curso ${cname(id)}`,[{col:"cursos",id,data:{nombre:c0.nombre,orden:c0.orden??999,profes:c0.profes||[],jefe:c0.jefe||null,hist:c0.hist||{}}}, ...S.profes.filter(p=>p.cursos.includes(id)||p.jefeDe.includes(id)).map(profDoc)]);
  b.delete(doc(db,"cursos",id)); S.cursos = S.cursos.filter(c=>c.id!=id);
@@ -1223,7 +1223,7 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-nav"))) return go(v);
  if ((v=g("data-act"))) return act(v);
  if ((v=g("data-open"))) return openCurso(v);
- if ((v=g("data-copyprev"))) { const d=perData(S.entryRaw,v); if(!d) return; const b=blankEntry(); S.entry={...b, sel:clone({...b.sel,...d.sel}), custom:clone({...b.custom,...d.custom}), notes:clone({...b.notes,...d.notes}), txt:clone(d.txt||{})}; S.entryEmpty=false; render(); toast("Copiado desde "+pname(v)+". Ajusta lo que cambió."); return queueSave(); }
+ if ((v=g("data-copyprev"))) { const d=perData(S.entryRaw,v); if(!d) return; const b=blankEntry(); S.entry={...b, sel:clone({...b.sel,...d.sel}), custom:clone({...b.custom,...d.custom}), notes:clone({...b.notes,...d.notes}), txt:clone(d.txt||{})}; S.entryEmpty=false; render(); toast("Copiado desde "+pname(v)+". Ajuste lo que cambió."); return queueSave(); }
  if ((v=g("data-ucur"))!==undefined && e.target.closest("[data-ucur]")) { if (resT) await saveRes(); if (!v) { S.ucur=null; return render(); } return openUcur(v); }
  if ((v=g("data-stt"))) { S.stT=v; return render(); }
  if ((v=g("data-hm"))) { S.hMode=v; return S.hcur?openHist(S.hcur):render(); }
@@ -1240,7 +1240,7 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-cdel"))) { const [ai,i]=v.split("|").map(Number), Ar=S.cfg[S.tab][ai], arr=S.entry.custom[S.tab][Ar.id];
   if (!await ask(`¿Quitar "${arr[i]}"?`,"Sí, quitar")) return; arr.splice(i,1); render(); return queueSave(); }
  if ((v=g("data-addbtn"))) return addCustom(+v);
- if ((v=g("data-sub"))) { if (S.sub=="asig" && v!="asig" && S.mxCh?.size && !await ask("Tienes asignaciones sin guardar. ¿Salir sin guardar?")) return; S.sub=v; LS.set("tc-sub",v); S.openP=null; S.pe=null; if (v=="papelera") S.pap=undefined; if (v=="asig") mxInit(); if (["check","textos","memb"].includes(v)) S.ce=clone(S.cfg); return render(); }
+ if ((v=g("data-sub"))) { if (S.sub=="asig" && v!="asig" && S.mxCh?.size && !await ask("Tiene asignaciones sin guardar. ¿Salir sin guardar?")) return; S.sub=v; LS.set("tc-sub",v); S.openP=null; S.pe=null; if (v=="papelera") S.pap=undefined; if (v=="asig") mxInit(); if (["check","textos","memb"].includes(v)) S.ce=clone(S.cfg); return render(); }
  if ((v=g("data-openp"))) { const p=S.profes.find(x=>x.email==v); S.openP=v; S.ed={nombre:p.nombre||"",email:p.email,cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp}; render(); return app.querySelector(".item.fold")?.scrollIntoView({block:"start"}); }
  if ((v=g("data-ec"))) { if ($("#eUtp")) S.ed.utp=$("#eUtp").checked; if ($("#eNom")) S.ed.nombre=$("#eNom").value; if ($("#eMail")) S.ed.email=$("#eMail").value; if ($("#eJefe")) S.ed.jefe=$("#eJefe").value;
   const a=S.ed.cursos, on=!a.includes(v); if(on) a.push(v); else a.splice(a.indexOf(v),1);
@@ -1248,23 +1248,23 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-up"))) { const card=e.target.closest("[data-mk]"); return moveCurso(+v, card?.dataset.mk.slice(1)); }
  if ((v=g("data-delc"))) return delCurso(v);
  if ((v=g("data-restore"))) return restaurar(v);
- if ((v=g("data-papdel"))) { if (!await ask("Vas a descartar esta copia de la papelera. Ya no se podrá restaurar.","Sí, descartar")) return; try { await deleteDoc(doc(db,"papelera",v)); S.pap=S.pap.filter(x=>x._id!=v); render(); } catch(err){ toast("Error: "+err.code); } return; }
+ if ((v=g("data-papdel"))) { if (!await ask("Va a descartar esta copia de la papelera. Ya no se podrá restaurar.","Sí, descartar")) return; try { await deleteDoc(doc(db,"papelera",v)); S.pap=S.pap.filter(x=>x._id!=v); render(); } catch(err){ toast("Error: "+err.code); } return; }
  if ((v=g("data-pdel"))) { const i=+v; if (S.pe.length<2) return; S.pe.splice(i,1); return render(); }
  if ((v=g("data-pab"))) { const [i,o]=v.split("|"); S.pe[+i].abierto=o=="1"; return render(); }
  if ((v=g("data-aadd"))) { S.ce[v].push({id:rid(),nombre:"Nueva área",items:[]}); return render(); }
- if ((v=g("data-adel"))) { const [t,ai]=v.split("|"); if (!await ask(`Vas a quitar el área "${S.ce[t][ai].nombre}" con sus ${S.ce[t][ai].items.length} elementos.\n\nSe aplica al tocar Guardar checklist.`,"Sí, quitar")) return; S.ce[t].splice(+ai,1); return render(); }
+ if ((v=g("data-adel"))) { const [t,ai]=v.split("|"); if (!await ask(`Va a quitar el área "${S.ce[t][ai].nombre}" con sus ${S.ce[t][ai].items.length} elementos.\n\nSe aplica al tocar Guardar checklist.`,"Sí, quitar")) return; S.ce[t].splice(+ai,1); return render(); }
  if ((v=g("data-alum"))) { const [y,c]=v.split("|"); S.at=null; return openAlum(c,+y); }
  if ((v=g("data-alopen"))) { S.alOpen = S.alOpen==v ? null : v; S.alScroll=v; return render(); }
  if ((v=g("data-at"))) { S.alOpen=null; S.at=v; render(); return scrollTo(0,0); }
- if ((v=g("data-aldel"))) { const i=+v, a=S.al[i]; if (!await ask(`Vas a quitar a ${a.n} de la lista del curso${a.d||a.r?", junto con sus marcas de disciplina y rendimiento":""}.`,"Sí, quitar")) return; S.al.splice(i,1); render(); return queueAlum(); }
+ if ((v=g("data-aldel"))) { const i=+v, a=S.al[i]; if (!await ask(`Va a quitar a ${a.n} de la lista del curso${a.d||a.r?", junto con sus marcas de disciplina y rendimiento":""}.`,"Sí, quitar")) return; S.al.splice(i,1); render(); return queueAlum(); }
  if ((v=g("data-alas"))) { const [i,sg]=v.split(/\|(.*)/s); const a=S.al[+i]; a.as=a.as||[]; a.as=a.as.includes(sg)?a.as.filter(x=>x!=sg):[...a.as,sg]; render(); return queueAlum(); }
  if ((v=g("data-ckt"))) { S.ckT=v; render(); return scrollTo(0,0); }
  if ((v=g("data-amv"))) { const [t,ai,d]=v.split("|"), i=+ai, j=i+ +d, L=S.ce[t]; if (j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; render(); return flash("a"+t+j); }
- if ((v=g("data-tdel"))) { if (!await ask(`Vas a quitar la sección "${S.ce.textos[v].titulo}".\n\nLo que los profesores escribieron ahí dejará de mostrarse en los informes. Se aplica al tocar Guardar.`,"Sí, quitar")) return; S.ce.textos.splice(+v,1); return render(); }
+ if ((v=g("data-tdel"))) { if (!await ask(`Va a quitar la sección "${S.ce.textos[v].titulo}".\n\nLo que los profesores escribieron ahí dejará de mostrarse en los informes. Se aplica al tocar Guardar.`,"Sí, quitar")) return; S.ce.textos.splice(+v,1); return render(); }
  if ((v=g("data-tmv"))) { const [a,d]=v.split("|").map(Number), j=a+d, L=S.ce.textos; if (j<0||j>=L.length) return; [L[a],L[j]]=[L[j],L[a]]; render(); return flash("t"+j); }
- if ((v=g("data-delent"))) { if (!await ask(multiPer()?"Vas a borrar esta respuesta del profesor en TODOS los periodos del año (checklist y comentarios).\n\nQueda una copia en la papelera del administrador principal.":"Vas a borrar esta respuesta del profesor (checklist y comentarios).\n\nQueda una copia en la papelera del administrador principal.")) return;
+ if ((v=g("data-delent"))) { if (!await ask(multiPer()?"Va a borrar esta respuesta del profesor en TODOS los periodos del año (checklist y comentarios).\n\nQueda una copia en la papelera del administrador principal.":"Va a borrar esta respuesta del profesor (checklist y comentarios).\n\nQueda una copia en la papelera del administrador principal.")) return;
   try { const sn=await getDoc(doc(db,"entradas",v)); const b=writeBatch(db); if (sn.exists()) { const d=sn.data(); papel(b,"respuesta",`Borró la respuesta de ${d.nombre||d.email} en ${cname(d.curso)} ${d.anio}`,[{col:"entradas",id:v,data:d}]); } b.delete(doc(db,"entradas",v)); await b.commit(); S.vents=S.vents.filter(x=>x._id!=v); toast("Respuesta borrada"); render(); } catch(err){ toast("Error: "+err.code); } return; }
- if ((v=g("data-deladm"))) { if (!await ask(`Vas a quitar a ${v} como administrador.\n\nYa no podrá editar la plataforma.`,"Sí, quitar")) return;
+ if ((v=g("data-deladm"))) { if (!await ask(`Va a quitar a ${v} como administrador.\n\nYa no podrá editar la plataforma.`,"Sí, quitar")) return;
   try { await deleteDoc(doc(db,"admins",v)); S.admins=S.admins.filter(x=>x!=v); render(); } catch(err){ toast("Error: "+err.code); } return; }
 });
 
@@ -1279,7 +1279,7 @@ async function act(v){
  if (v=="printU") return printRep(S.ucur, S.uents||[]);
  if (v=="copyU") return copyRep(S.ucur, S.uents||[]);
  if (v=="printV") return printRep(S.vcur, S.vents||[], S.vy||ANIO());
- if (v=="logoDel") { if (!await ask("Vas a quitar el logo del membrete. Se usará el logo A por defecto.\n\nSe aplica al tocar Guardar.","Sí, quitar")) return; S.ce.logo=""; return render(); }
+ if (v=="logoDel") { if (!await ask("Va a quitar el logo del membrete. Se usará el logo A por defecto.\n\nSe aplica al tocar Guardar.","Sí, quitar")) return; S.ce.logo=""; return render(); }
  if (v=="bulkP") return bulkProfes();
  if (v=="saveP") return saveProf();
  if (v=="mailP") return mailProf();
@@ -1297,7 +1297,7 @@ async function act(v){
  if (v=="bulkC") return bulkCursos();
  if (v=="saveCfg") return saveCfg();
  if (v=="alBack") { if (alT) await saveAlum(); const f=S.alFrom; S.view=f||"home"; if (f=="jefe") return openJefe(); if (f=="utp" && S.ucur) return openUcur(S.ucur); return render(); }
- if (v=="alAdd") { const ls=($("#alBulk").value||"").split(/\r?\n/).map(limpiaNombre).filter(n=>n.length>1); if(!ls.length) return toast("Pega al menos un nombre");
+ if (v=="alAdd") { const ls=($("#alBulk").value||"").split(/\r?\n/).map(limpiaNombre).filter(n=>n.length>1); if(!ls.length) return toast("Pegue al menos un nombre");
   const ya=new Set(S.al.map(a=>normN(a.n))); let n=0; for (const nm of ls) { if (ya.has(normN(nm))) continue; ya.add(normN(nm)); S.al.push({id:rid(),n:nm,d:false,dn:"",r:false,rep:false,as:[],rn:""}); n++; }
   render(); toast(n?`${n} ${n==1?"alumno agregado":"alumnos agregados"} ✓`:"Esos nombres ya estaban en la lista"); return n && queueAlum(); }
  if (v=="alSort") { S.al.sort((a,b)=>a.n.localeCompare(b.n,"es")); render(); return queueAlum(); }
@@ -1371,10 +1371,10 @@ document.addEventListener("change", async e=>{
   const r=new FileReader(); r.onload=()=>{ const im=new Image(); im.onload=()=>{
    const sc=Math.min(1,400/Math.max(im.width,im.height)), cv=document.createElement("canvas");
    cv.width=Math.round(im.width*sc); cv.height=Math.round(im.height*sc); cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
-   S.ce.logo=cv.toDataURL("image/png"); render(); toast("Logo listo. Toca Guardar membrete.");
+   S.ce.logo=cv.toDataURL("image/png"); render(); toast("Logo listo. Toque Guardar membrete.");
   }; im.onerror=()=>toast("No se pudo leer la imagen"); im.src=r.result; }; r.readAsDataURL(t.files[0]); return;
  }
- if (t.id=="csvP" && t.files[0]) { const r=new FileReader(); r.onload=()=>{ $("#bulkP").value=r.result; toast("Archivo leído. Revisa y toca Cargar."); }; r.readAsText(t.files[0]); }
+ if (t.id=="csvP" && t.files[0]) { const r=new FileReader(); r.onload=()=>{ $("#bulkP").value=r.result; toast("Archivo leído. Revise y toque Cargar."); }; r.readAsText(t.files[0]); }
  if (t.dataset.cn) { const c=S.cursos.find(x=>x.id==t.dataset.cn), n=t.value.trim(); if(!c||!n||n==c.nombre) return;
   c.nombre=n; try { await setDoc(doc(db,"cursos",c.id),{nombre:n},{merge:true}); toast("Nombre guardado"); } catch(err){ toast("Error: "+err.code); } }
 });
