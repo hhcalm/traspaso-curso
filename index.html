@@ -106,6 +106,12 @@ dialog{border:0;border-radius:16px;padding:20px;max-width:340px;background:var(-
 dialog::backdrop{background:rgba(0,0,0,.45)}
 fieldset[disabled]{opacity:.6}
 .olist{max-width:760px}
+.plist{display:grid;gap:8px;margin-top:10px}
+.item.sel{border-color:var(--main);box-shadow:0 0 0 2px var(--main);background:var(--soft)}
+.pgrid{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:16px;align-items:start;margin-top:10px}
+.pgrid .plist{margin-top:0;max-height:calc(100vh - 220px);overflow:auto;padding:2px 4px 2px 2px}
+.ped{position:sticky;top:130px;max-height:calc(100vh - 145px);overflow:auto;border-radius:14px}.ped>.card{margin:0}
+.item.fold{scroll-margin-top:125px}
 .alr{padding:8px 0;border-bottom:1px solid var(--line)}.alr:last-child{border-bottom:0}
 .alc{display:flex;align-items:center;gap:12px;margin:0;font-weight:600;cursor:pointer}
 .alc input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
@@ -815,17 +821,21 @@ function viewAdmin(){
  app.innerHTML = h;
 }
 
+const ancho = () => matchMedia("(min-width:900px)").matches;
+matchMedia("(min-width:900px)").addEventListener?.("change",()=>{ if (S.view=="admin" && S.sub=="prof") render(); });
 function admProf(){
- const q=(S.qP||"").toLowerCase(), list=S.profes.filter(p=>(p.nombre+" "+p.email).toLowerCase().includes(q));
- return `${S.openP=="__new" ? profEditor({email:"",nuevo:1}) : `<button class="btn big" data-act="newP" style="margin-bottom:12px">+ Agregar profesor</button>`}
+ const q=(S.qP||"").toLowerCase(), list=S.profes.filter(p=>(p.nombre+" "+p.email).toLowerCase().includes(q)), W=ancho();
+ const item = p => `<button class="item ${S.openP==p.email?"sel":""}" data-openp="${esc(p.email)}" aria-pressed="${S.openP==p.email}"><span>${esc(p.nombre||p.email)}<small>${esc(p.email)}</small><small>${p.cursos.length} ${p.cursos.length==1?"curso":"cursos"}${p.jefeDe.length?" · Jefe de "+esc(p.jefeDe.map(cname).join(", ")):""}${p.utp?" · Jefe UTP":""}</small></span><span aria-hidden="true">›</span></button>`;
+ const abierto = S.openP=="__new" ? profEditor({email:"",nuevo:1}) : (S.openP && S.profes.find(p=>p.email==S.openP) ? profEditor(S.profes.find(p=>p.email==S.openP)) : "");
+ return `${S.openP=="__new" && !W ? abierto : `<button class="btn big" data-act="newP" style="margin-bottom:12px">+ Agregar profesor</button>`}
  <details class="card" ${S.bulkOpen?"open":""}><summary style="font-weight:800;cursor:pointer;min-height:28px">Subir lista desde Excel o Word</summary>
- <p class="mut">Copie desde Excel o Word las columnas <b>Nombre</b> y <b>Correo</b> y pégalas aquí. Después asignas los cursos marcando casillas en <b>Asignar cursos</b>.</p>
+ <p class="mut">Copie desde Excel o Word las columnas <b>Nombre</b> y <b>Correo</b> y péguelas aquí. Después asigne los cursos marcando casillas en <b>Asignar cursos</b>.</p>
  <textarea id="bulkP" rows="6" placeholder="María Pérez&#9;mariaperez.cal@${DOMINIO}&#10;Juan Soto&#9;juansoto.cal@${DOMINIO}"></textarea>
  <div class="row"><label class="btn ghost file" style="display:grid;place-items:center;margin:0">Elegir archivo .csv<input type="file" id="csvP" accept=".csv,.txt,.tsv"></label><button class="btn" data-act="bulkP">Cargar profesores</button></div>
  ${S.bulkRes?`<div class="card" style="margin:12px 0 0;background:var(--soft)">${S.bulkRes}</div>`:""}</details>
  <input id="qP" placeholder="Buscar profesor (${S.profes.length})" value="${esc(S.qP||"")}" aria-label="Buscar profesor">
- <div class="list" style="margin-top:10px">${list.map(p=> S.openP==p.email ? profEditor(p) :
-  `<button class="item" data-openp="${esc(p.email)}"><span>${esc(p.nombre||p.email)}<small>${esc(p.email)}</small><small>${p.cursos.length} cursos${p.jefeDe.length?" · Jefe de "+esc(p.jefeDe.map(cname).join(", ")):""}${p.utp?" · Jefe UTP":""}</small></span><span aria-hidden="true">›</span></button>`).join("") || '<p class="mut">Sin profesores.</p>'}</div>`;
+ ${W ? `<div class="pgrid"><div class="plist">${list.map(item).join("") || '<p class="mut">Sin profesores.</p>'}</div><div class="ped">${abierto || `<div class="card mut" style="text-align:center;padding:40px 20px">Seleccione un profesor de la lista para ver o editar sus datos.</div>`}</div></div>`
+  : `<div class="plist" style="margin-top:10px">${list.map(p=> S.openP==p.email ? abierto : item(p)).join("") || '<p class="mut">Sin profesores.</p>'}</div>`}`;
 }
 function profEditor(p){
  const ed=S.ed, jefeDeOtro=id=>S.profes.find(x=>x.email!=p.email&&x.jefeDe.includes(id));
@@ -895,7 +905,7 @@ function admAnio(){
  <label style="display:flex;gap:10px;align-items:flex-start;font-weight:600"><input type="radio" name="keep" value="1" checked style="width:22px;height:22px;flex:none;accent-color:var(--main)"> Mantener las asignaciones (cursos, profesores jefe y UTP) y ajustarlas después</label>
  <label style="display:flex;gap:10px;align-items:flex-start;font-weight:600"><input type="radio" name="keep" value="0" style="width:22px;height:22px;flex:none;accent-color:var(--main)"> Empezar las asignaciones de cursos y jefaturas en blanco (se mantiene UTP)</label>
  <div class="row"><button class="btn" data-act="newYear">Comenzar ${n}</button></div></div>
- <div class="card"><h3>Agregar un año</h3><p class="mut" style="margin-top:0">Deje preparado un año futuro sin cambiar el actual. Después lo activas aquí abajo.</p><div class="row" style="margin:0"><input id="addY" type="number" inputmode="numeric" min="2020" max="2100" value="${Math.max(...S.cfg.anios)+1}" aria-label="Año"><button class="btn" data-act="addYear">Agregar</button></div><p class="mut" style="margin-bottom:0">Años registrados: ${[...S.cfg.anios].join(", ")}</p></div>
+ <div class="card"><h3>Agregar un año</h3><p class="mut" style="margin-top:0">Deje preparado un año futuro sin cambiar el actual. Después lo activa aquí abajo.</p><div class="row" style="margin:0"><input id="addY" type="number" inputmode="numeric" min="2020" max="2100" value="${Math.max(...S.cfg.anios)+1}" aria-label="Año"><button class="btn" data-act="addYear">Agregar</button></div><p class="mut" style="margin-bottom:0">Años registrados: ${[...S.cfg.anios].join(", ")}</p></div>
  ${S.cfg.anios.length>1?`<div class="card"><h3>Cambiar el año actual</h3><p class="mut" style="margin-top:0">Solo si necesita volver a un año anterior para seguir escribiendo en él.</p>${yearSel("ayr",y)}</div>`:""}`;
 }
 async function newYear(){
@@ -1241,7 +1251,7 @@ document.addEventListener("click", async e=>{
   if (!await ask(`¿Quitar "${arr[i]}"?`,"Sí, quitar")) return; arr.splice(i,1); render(); return queueSave(); }
  if ((v=g("data-addbtn"))) return addCustom(+v);
  if ((v=g("data-sub"))) { if (S.sub=="asig" && v!="asig" && S.mxCh?.size && !await ask("Tiene asignaciones sin guardar. ¿Salir sin guardar?")) return; S.sub=v; LS.set("tc-sub",v); S.openP=null; S.pe=null; if (v=="papelera") S.pap=undefined; if (v=="asig") mxInit(); if (["check","textos","memb"].includes(v)) S.ce=clone(S.cfg); return render(); }
- if ((v=g("data-openp"))) { const p=S.profes.find(x=>x.email==v); S.openP=v; S.ed={nombre:p.nombre||"",email:p.email,cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp}; render(); return app.querySelector(".item.fold")?.scrollIntoView({block:"start"}); }
+ if ((v=g("data-openp"))) { const p=S.profes.find(x=>x.email==v); S.openP=v; S.ed={nombre:p.nombre||"",email:p.email,cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp}; render(); if (!ancho()) app.querySelector(".item.fold")?.scrollIntoView({block:"start"}); return; }
  if ((v=g("data-ec"))) { if ($("#eUtp")) S.ed.utp=$("#eUtp").checked; if ($("#eNom")) S.ed.nombre=$("#eNom").value; if ($("#eMail")) S.ed.email=$("#eMail").value; if ($("#eJefe")) S.ed.jefe=$("#eJefe").value;
   const a=S.ed.cursos, on=!a.includes(v); if(on) a.push(v); else a.splice(a.indexOf(v),1);
   const c=e.target.closest(".chip"); c.setAttribute("aria-pressed",on); c.querySelector(".bx").textContent=on?"✓":""; return; }
