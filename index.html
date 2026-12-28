@@ -1302,10 +1302,10 @@ async function pdfVarios(y){
  if (bt) bt.disabled=false;
 }
 function limpiarHTML(){
- return `<details class="card" style="border-color:#b3261e;margin-top:18px"><summary style="font-weight:800;cursor:pointer;color:#b3261e;min-height:28px">🧹 Limpiar ${esc(cname(S.vcur))} ${S.vy} (solo administrador principal)</summary>
- <p class="mut">Borra lo registrado en este curso y año, por ejemplo después de hacer pruebas. Elija qué borrar. Queda una copia en la <b>Papelera</b> por si necesita recuperarlo.</p>
- ${[["lcE","Respuestas de los profesores: checklist y notas (todos los periodos)",1],["lcR","Perspectiva de UTP",1],["lcM","Marcas de alumnos: disciplina y rendimiento",1],["lcL","Lista de alumnos del curso (también borra sus marcas)",0]].map(([id,t,on])=>`<label class="alc" style="margin:0 0 10px"><input type="checkbox" id="${id}" ${on?"checked":""}><span style="font-weight:600">${t}</span></label>`).join("")}
- <div class="row"><button class="btn red" data-act="limpiar">Limpiar curso</button></div></details>`;
+ return `<details class="peligro" style="margin-top:18px"><summary>Opciones avanzadas: limpiar ${esc(cname(S.vcur))} ${S.vy}</summary>
+ <p class="mut">Borra lo registrado en este curso y año, por ejemplo después de hacer pruebas. Marque qué borrar (nada viene marcado). Se pide confirmar dos veces y queda una copia en la <b>Papelera</b> por si necesita recuperarlo.</p>
+ ${[["lcE","Respuestas de los profesores: checklist y notas (todos los periodos)",0],["lcR","Perspectiva de UTP",0],["lcM","Marcas de alumnos: disciplina y rendimiento",0],["lcL","Lista de alumnos del curso (también borra sus marcas)",0]].map(([id,t,on])=>`<label class="alc" style="margin:0 0 10px"><input type="checkbox" id="${id}" ${on?"checked":""}><span style="font-weight:600">${t}</span></label>`).join("")}
+ <div class="row"><button class="btn red" data-act="limpiar">Limpiar curso…</button></div></details>`;
 }
 async function limpiarTodo(){
  const y=+$("#ltY").value, E=$("#ltE").checked, R=$("#ltR").checked, L=$("#ltL").checked, M=$("#ltM").checked||L;
@@ -1322,7 +1322,8 @@ async function limpiarTodo(){
  const partes=[]; if (E) partes.push(`${ents.length} ${ents.length==1?"respuesta":"respuestas"} de profesores`); if (R) partes.push(`${ress.length} ${ress.length==1?"perspectiva":"perspectivas"} de UTP`);
  if (L) partes.push(`${als.length} ${als.length==1?"lista":"listas"} de alumnos (${nL} alumnos) con sus marcas`); else if (M) partes.push(`las marcas de ${nM} ${nM==1?"alumno":"alumnos"}`);
  if (!ents.length && !ress.length && !alsAf.length) return toast(`No hay nada que limpiar en ${y}`);
- if (!await ask(`Va a limpiar TODOS los cursos del año ${y}:\n\n• ${partes.join("\n• ")}\n\nNo se borran cursos, profesores, checklist ni preguntas. Queda una copia en la Papelera por si necesita recuperarlo.`,"Sí, limpiar todo","Limpiar todos los cursos")) return;
+ if (!await ask(`Va a limpiar TODOS los cursos del año ${y}:\n\n• ${partes.join("\n• ")}\n\nNo se borran cursos, profesores, checklist ni preguntas. Queda una copia en la Papelera por si necesita recuperarlo.`,"Continuar","⚠️ Limpiar todos los cursos (1 de 2)")) return;
+ if (!await askEscrito(`Se limpiarán TODOS los cursos del año ${y}:\n\n• ${partes.join("\n• ")}\n\nEstas respuestas son oficiales. Quedará una copia en la Papelera.`,"LIMPIAR TODO","Limpiar definitivamente")) return;
  const ops=[], porCurso={};
  const add=(cid,d)=>{ (porCurso[cid]=porCurso[cid]||[]).push(d); };
  ents.forEach(e=>add(e.curso,{col:"entradas",id:e._id,data:e}));
@@ -1349,7 +1350,8 @@ async function limpiarCurso(){
  const partes=[]; if (E) partes.push(`${ents.length} ${ents.length==1?"respuesta":"respuestas"} de profesores`); if (R) partes.push(`${ress.length} ${ress.length==1?"perspectiva":"perspectivas"} de UTP`);
  if (L) partes.push(`la lista de ${nL} alumnos con sus marcas`); else if (M) partes.push(`las marcas de ${nM} ${nM==1?"alumno":"alumnos"}`);
  if (!ents.length && !ress.length && !(L?al:nM)) return toast("No hay nada que limpiar en ese curso");
- if (!await ask(`Va a limpiar ${cname(cid)} ${y}:\n\n• ${partes.join("\n• ")}\n\nQueda una copia en la Papelera por si necesita recuperarlo.`,"Sí, limpiar","Limpiar curso")) return;
+ if (!await ask(`Va a limpiar ${cname(cid)} ${y}:\n\n• ${partes.join("\n• ")}\n\nQueda una copia en la Papelera por si necesita recuperarlo.`,"Continuar","⚠️ Limpiar curso (1 de 2)")) return;
+ if (!await askEscrito(`Se limpiará ${cname(cid)} ${y}:\n\n• ${partes.join("\n• ")}\n\nQuedará una copia en la Papelera.`,"LIMPIAR","Limpiar definitivamente")) return;
  const docs=[...ents.map(e=>({col:"entradas",id:e._id,data:e})), ...ress.map(r=>({col:"resenas",id:r._id,data:r})), ...(al&&(L||nM)?[{col:"alumnos",id:akey(y,cid),data:al}]:[])];
  try {
   const b=writeBatch(db);
@@ -1383,10 +1385,10 @@ function admPapelera(){
  ${pend.length?pend.map(x=>`<div class="card" style="margin:0 0 10px;background:var(--soft)"><b>${esc(x.desc||"")}</b><p class="mut" style="margin:4px 0 0">${esc(TIPOS[x.tipo]||x.tipo)} · ${esc(x.porNombre||x.por)} · ${esc(fFecha(x.fecha))}</p>
   <div class="row"><button class="btn sm" data-restore="${esc(x._id)}">Restaurar</button><button class="btn ghost sm" data-papdel="${esc(x._id)}">Descartar</button></div></div>`).join(""):'<p class="mut" style="margin:0">La papelera está vacía.</p>'}
  ${S.pap.length>pend.length?`<details><summary class="mut">Ya restaurados (${S.pap.length-pend.length})</summary>${S.pap.filter(x=>x.restaurado).map(x=>`<p class="mut" style="margin:6px 0">${esc(x.desc)} · ${esc(fFecha(x.fecha))}</p>`).join("")}</details>`:""}</div>
- <div class="card" style="border-color:#b3261e"><h3 style="color:#b3261e">🧹 Limpiar todos los cursos</h3><p class="mut" style="margin-top:0">Borra lo marcado y escrito en <b>todos los cursos</b> del año elegido, por ejemplo después de hacer pruebas. No borra cursos, profesores, checklist ni preguntas. Queda una copia en esta Papelera (una por curso) por si necesita recuperarlo.</p>
+ <details class="peligro card"><summary>Opciones avanzadas: limpiar todos los cursos</summary><p class="mut">Borra lo marcado y escrito en <b>todos los cursos</b> del año elegido, por ejemplo después de hacer pruebas. No borra cursos, profesores, checklist ni preguntas. Queda una copia en esta Papelera (una por curso) por si necesita recuperarlo. Marque qué borrar (nada viene marcado) y se pedirá confirmar dos veces.</p>
  <label>Año<select id="ltY">${[...S.cfg.anios].reverse().map(y=>`<option value="${y}" ${y==ANIO()?"selected":""}>${y}${y==ANIO()?" (actual)":""}</option>`).join("")}</select></label>
- ${[["ltE","Respuestas de los profesores: checklist y notas (todos los periodos)",1],["ltR","Perspectivas de UTP",1],["ltM","Marcas de alumnos: disciplina y rendimiento",1],["ltL","Listas de alumnos (también borra sus marcas)",0]].map(([id,t,on])=>`<label class="alc" style="margin:0 0 10px"><input type="checkbox" id="${id}" ${on?"checked":""}><span style="font-weight:600">${t}</span></label>`).join("")}
- <div class="row"><button class="btn red" data-act="limpiarTodo">Limpiar todos los cursos</button></div></div>
+ ${[["ltE","Respuestas de los profesores: checklist y notas (todos los periodos)",0],["ltR","Perspectivas de UTP",0],["ltM","Marcas de alumnos: disciplina y rendimiento",0],["ltL","Listas de alumnos (también borra sus marcas)",0]].map(([id,t,on])=>`<label class="alc" style="margin:0 0 10px"><input type="checkbox" id="${id}" ${on?"checked":""}><span style="font-weight:600">${t}</span></label>`).join("")}
+ <div class="row"><button class="btn red" data-act="limpiarTodo">Limpiar todos los cursos…</button></div></details>
  <div class="card"><h3>Respaldo completo</h3><p class="mut" style="margin-top:0">Descargue en un archivo todo lo de la plataforma: configuración, cursos, profesores, administradores, respuestas de todos los años y reseñas de UTP. Guárdelo en su computador o Drive, por ejemplo una vez al mes.</p>
  <div class="row"><button class="btn" data-act="backup">Descargar respaldo</button></div>
  <p class="mut" style="margin:14px 0 4px"><b>Restaurar desde un respaldo:</b> vuelve a poner todo lo que trae el archivo. Lo que se creó después del respaldo no se borra.</p>
