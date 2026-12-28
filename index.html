@@ -743,8 +743,8 @@ async function openInv(vw="inv"){
 }
 function viewInv(){ app.innerHTML = `<h1 class="h">Invitaciones</h1>` + invHTML(); }
 const invSel = () => { S.invS = S.invS || new Set(); return S.invS; };
-/* remitentes guardados (solo los elige el administrador; las UTP envían desde su propia cuenta) */
-const remitentes = () => { const L=[{email:S.email,nombre:S.prof?.nombre||""}]; if (S.isAdmin) for (const r of S.cfg.remitentes||[]) if (!L.some(x=>x.email==r.email)) L.push(r); return L; };
+/* remitentes guardados (solo los elige el administrador principal; los demás envían desde su propia cuenta) */
+const remitentes = () => { const L=[{email:S.email,nombre:S.prof?.nombre||""}]; if (S.isSuper) for (const r of S.cfg.remitentes||[]) if (!L.some(x=>x.email==r.email)) L.push(r); return L; };
 const remSel = () => { const L=remitentes(), e=S.invFrom||LS.get("tc-invfrom"); return L.find(r=>r.email==e) || L[0]; };
 function invTexto(){
  const firma = remSel()?.nombre || S.prof?.nombre || "";
@@ -774,7 +774,7 @@ function invHTML(){
  <div class="row" style="margin:10px 0"><button class="btn ghost sm" data-act="invTodos">Marcar todos${q?" los que aparecen":""}</button><button class="btn ghost sm" data-act="invPend">Marcar solo los no invitados</button><button class="btn ghost sm" data-act="invNinguno">Quitar todos</button><span class="mut" style="align-self:center"><b>${sel.size}</b> ${sel.size==1?"seleccionado":"seleccionados"} · ${nInv} de ${base.length} ya invitados</span></div>
  <div class="invl">${L.map(p=>`<label class="alc"><input type="checkbox" data-inv="${esc(p.email)}" ${sel.has(p.email)?"checked":""}><span>${esc(p.nombre||p.email)}${p.invitado?' <span class="badge">✓ Invitado</span>':""}<small>${esc(p.email)}</small>${p.invitado?`<small>${esc(invTxt(p))}</small>`:""}</span></label>`).join("") || '<p class="mut">Sin profesores.</p>'}</div></div>
  <div class="card"><h3 style="margin-top:0">Enviar desde su correo${inst?" institucional":""}</h3>
- ${S.isAdmin?`<label>Enviar desde<select id="invFrom">${remitentes().map(r=>`<option value="${esc(r.email)}" ${remSel().email==r.email?"selected":""}>${esc(r.nombre?r.nombre+" · "+r.email:r.email)}${r.email==S.email?" (cuenta actual)":""}</option>`).join("")}</select></label>
+ ${S.isSuper?`<label>Enviar desde<select id="invFrom">${remitentes().map(r=>`<option value="${esc(r.email)}" ${remSel().email==r.email?"selected":""}>${esc(r.nombre?r.nombre+" · "+r.email:r.email)}${r.email==S.email?" (cuenta actual)":""}</option>`).join("")}</select></label>
  <details style="margin:-4px 0 12px"><summary class="mut" style="cursor:pointer">Administrar correos para enviar</summary><div class="card" style="margin:8px 0 0;background:var(--soft)">
  <p class="mut" style="margin-top:0">Agregue los correos desde los que quiere poder enviar invitaciones (por ejemplo su correo institucional). Para que funcione, ese correo debe estar abierto en Gmail en este navegador.</p>
  ${(S.cfg.remitentes||[]).map((r,i)=>`<div class="row" style="margin:0 0 6px;align-items:center"><span style="flex:1">${esc(r.nombre?r.nombre+" · ":"")}${esc(r.email)}</span><button class="btn red sm" data-remdel="${i}">Quitar</button></div>`).join("") || '<p class="mut">Aún no hay correos guardados.</p>'}
@@ -1490,7 +1490,7 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-alum"))) { const [y,c]=v.split("|"); S.at=null; return openAlum(c,+y); }
  if ((v=g("data-invgm"))) { const G=invGrupos((S.profes||[]).filter(invPuede).filter(p=>invSel().has(p.email)).map(p=>p.email)), g2=G[+v]; if(!g2) return; const t=invTexto();
   window.open(`https://mail.google.com/mail/?authuser=${encodeURIComponent(remSel().email)}&view=cm&fs=1&bcc=${encodeURIComponent(g2.join(","))}&su=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(t.cuerpo)}`,"_blank","noopener"); return marcarInvitados(g2); }
- if ((v=g("data-remdel"))) { const L=[...(S.cfg.remitentes||[])], r=L[+v]; if (!r || !await ask(`¿Quitar ${r.email} de la lista de correos para enviar?`,"Sí, quitar")) return; L.splice(+v,1); try { await setDoc(doc(db,"config","app"),{remitentes:L},{merge:true}); S.cfg.remitentes=L; if (S.invFrom==r.email) S.invFrom=null; render(); } catch(e){ toast("No se pudo guardar: "+e.code); } return; }
+ if ((v=g("data-remdel"))) { if (!S.isSuper) return; const L=[...(S.cfg.remitentes||[])], r=L[+v]; if (!r || !await ask(`¿Quitar ${r.email} de la lista de correos para enviar?`,"Sí, quitar")) return; L.splice(+v,1); try { await setDoc(doc(db,"config","app"),{remitentes:L},{merge:true}); S.cfg.remitentes=L; if (S.invFrom==r.email) S.invFrom=null; render(); } catch(e){ toast("No se pudo guardar: "+e.code); } return; }
  if ((v=g("data-vc"))) { const sl=$("#vc"+v); return verComo(sl.value); }
  if ((v=g("data-alopen"))) { S.alOpen = S.alOpen==v ? null : v; S.alScroll=v; return render(); }
  if ((v=g("data-at"))) { S.alOpen=null; S.at=v; render(); return scrollTo(0,0); }
@@ -1538,7 +1538,7 @@ async function act(v){
  if (v=="invQuitaYa") { for (const p of S.profes||[]) if (p.invitado) invSel().delete(p.email); S.invRe=false; return render(); }
  if (v=="invNinguno") { invSel().clear(); return render(); }
  if (v=="invAuto") return invAuto();
- if (v=="remAdd") { const em=($("#remMail").value||"").trim().toLowerCase(), nom=($("#remNom").value||"").trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast("Escriba un correo válido");
+ if (v=="remAdd") { if (!S.isSuper) return; const em=($("#remMail").value||"").trim().toLowerCase(), nom=($("#remNom").value||"").trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast("Escriba un correo válido");
   const L=[...(S.cfg.remitentes||[])].filter(r=>r.email!=em); L.push({email:em,nombre:nom}); try { await setDoc(doc(db,"config","app"),{remitentes:L},{merge:true}); S.cfg.remitentes=L; S.invFrom=em; LS.set("tc-invfrom",em); toast("Correo agregado ✓"); render(); } catch(e){ toast("No se pudo guardar: "+e.code); } return; }
  if (v=="invCopiaM") { try { await navigator.clipboard.writeText([...invSel()].join(", ")); toast("Correos copiados ✓"); } catch(e){ toast("No se pudo copiar"); } return; }
  if (v=="invCopiaT") { const t=invTexto(); try { await navigator.clipboard.writeText(t.asunto+"\n\n"+t.cuerpo); toast("Mensaje copiado ✓"); } catch(e){ toast("No se pudo copiar"); } return; }
