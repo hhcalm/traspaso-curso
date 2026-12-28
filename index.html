@@ -746,7 +746,10 @@ const invSel = () => { S.invS = S.invS || new Set(); return S.invS; };
 /* remitentes guardados (solo los elige el administrador principal; los demás envían desde su propia cuenta) */
 const remitentes = () => { const L=[{email:S.email,nombre:S.prof?.nombre||""}]; if (S.isSuper) for (const r of S.cfg.remitentes||[]) if (!L.some(x=>x.email==r.email)) L.push(r); return L; };
 const remSel = () => { const L=remitentes(), e=S.invFrom||LS.get("tc-invfrom"); return L.find(r=>r.email==e) || L[0]; };
-function invTexto(){
+/* texto editable de la invitación: si la persona lo cambió, se usa ese; si no, el texto original */
+const invEd = () => { if (S.invEd===undefined) S.invEd = LS.get("tc-invtxt") || null; return S.invEd; };
+function invTexto(){ const e=invEd(); return e ? {asunto:e.asunto, cuerpo:e.cuerpo} : invTextoBase(); }
+function invTextoBase(){
  const firma = remSel()?.nombre || S.prof?.nombre || "";
  return { asunto:"Acceso a Traspaso de curso – Colegio Adventista de Lota",
   cuerpo:`Estimado(a) docente:\n\nUsted fue agregado(a) a la plataforma Traspaso de curso del Colegio Adventista de Lota, donde registramos las fortalezas y debilidades de cada curso.\n\nPara ingresar, abra este enlace y toque "Ingresar con Google" usando su correo institucional @${DOMINIO}:\n${location.origin+location.pathname}\n\nSaludos cordiales,\n${firma?firma+"\n":""}Colegio Adventista de Lota` };
@@ -780,6 +783,10 @@ function invHTML(){
  ${(S.cfg.remitentes||[]).map((r,i)=>`<div class="row" style="margin:0 0 6px;align-items:center"><span style="flex:1">${esc(r.nombre?r.nombre+" · ":"")}${esc(r.email)}</span><button class="btn red sm" data-remdel="${i}">Quitar</button></div>`).join("") || '<p class="mut">Aún no hay correos guardados.</p>'}
  <div class="row" style="margin:8px 0 0"><input id="remMail" type="email" inputmode="email" placeholder="correo@ejemplo.cl" aria-label="Correo"><input id="remNom" placeholder="Nombre para la firma (opcional)" aria-label="Nombre para la firma"><button class="btn sm" data-act="remAdd">Agregar</button></div></div></details>`:""}
  <p class="mut" style="margin-top:0">Se abre Gmail de <b>${esc(remSel().email)}</b> con el mensaje listo y los profesores en copia oculta. Usted solo revisa y toca <b>Enviar</b>. Después vuelva aquí y confirme que lo envió, para que quede registrado.${inst?" Al salir desde una cuenta del colegio, llega a la bandeja de entrada y no a spam.":""}</p>
+ ${(()=>{ const t=invTexto(); return `<div class="card" style="margin:0 0 12px;background:var(--soft)"><h3 style="margin-top:0">Texto del correo</h3><p class="mut" style="margin-top:0">Así se enviará. Puede cambiarlo aquí antes de enviar${invEd()?" · <b>texto modificado</b>":""}.</p>
+ <label>Asunto<input id="invAs" value="${esc(t.asunto)}"></label><label>Mensaje<textarea id="invCu" rows="11">${esc(t.cuerpo)}</textarea></label>
+ ${invEd() && !t.cuerpo.includes(location.origin+location.pathname)?`<p style="color:var(--red,#b3261e);margin:0 0 8px"><b>⚠️ El mensaje no tiene el enlace a la plataforma.</b> Sin él, los profesores no sabrán dónde entrar.</p>`:""}
+ ${invEd()?`<button class="lnk" data-act="invTxtReset">Volver al texto original</button>`:""}</div>`; })()}
  ${ya.length?`<div class="card" style="background:#fff4d6;color:#4a3500;border-color:var(--gold);margin:0 0 12px"><b>⚠️ ${ya.length==1?"Este profesor ya fue invitado":`${ya.length} de los seleccionados ya fueron invitados`}:</b><ul style="margin:6px 0">${ya.slice(0,8).map(p=>`<li>${esc(p.nombre||p.email)} — ${esc(invTxt(p))}</li>`).join("")}${ya.length>8?`<li>…y ${ya.length-8} más</li>`:""}</ul>
  <label style="display:flex;gap:10px;align-items:center;margin:0"><input type="checkbox" id="invRe" ${S.invRe?"checked":""} style="width:22px;height:22px"> Sí, quiero volver a enviarles la invitación</label>
  <button class="lnk" data-act="invQuitaYa" style="margin-top:6px">Quitarlos de la selección</button></div>`:""}
@@ -1535,6 +1542,7 @@ async function act(v){
  if (v=="pvExit") return salirVerComo();
  if (v=="goInv") { if (S.isAdmin) { S.sub="inv"; LS.set("tc-sub","inv"); S.openP=null; return render(); } return go("inv"); }
  if (v=="invTodos"||v=="invPend") { S.invRe=false; const q=(S.qI||"").toLowerCase(), fil=S.isAdmin?(S.invC||""):miCicloInv(); if (v=="invPend") invSel().clear(); (S.profes||[]).filter(invPuede).filter(p=>!fil||ciclosProf(p).includes(fil)||!ciclosProf(p).length).filter(p=>(p.nombre+" "+p.email).toLowerCase().includes(q)).filter(p=>v=="invTodos"||!p.invitado).forEach(p=>invSel().add(p.email)); return render(); }
+ if (v=="invTxtReset") { if (!await ask("¿Volver al texto original de la invitación? Se pierden los cambios que hizo al texto.","Sí, volver")) return; S.invEd=null; LS.set("tc-invtxt",null); return render(); }
  if (v=="invQuitaYa") { for (const p of S.profes||[]) if (p.invitado) invSel().delete(p.email); S.invRe=false; return render(); }
  if (v=="invNinguno") { invSel().clear(); return render(); }
  if (v=="invAuto") return invAuto();
@@ -1584,6 +1592,7 @@ document.addEventListener("input", e=>{
  if (d.tp!==undefined) { S.ce.textos[+d.tp].para=e.target.value; const b=e.target.closest(".card")?.querySelector(".ordh b"); if (b) { b.nextElementSibling?.classList.contains("badge") && b.nextElementSibling.remove(); if (paraTxt(e.target.value)) b.insertAdjacentHTML("afterend",` <span class="badge">${paraTxt(e.target.value)}</span>`); } return; }
  if (d.th!==undefined) { S.ce.textos[+d.th].ayuda=e.target.value; return; }
  if (e.target.id=="qA") { S.qA=e.target.value; const pos=e.target.selectionStart; render(); const q=$("#qA"); q.focus(); q.setSelectionRange(pos,pos); return; }
+ if (e.target.id=="invAs"||e.target.id=="invCu") { S.invEd={asunto:$("#invAs").value, cuerpo:$("#invCu").value}; LS.set("tc-invtxt",S.invEd); return; }
  if (e.target.id=="qI") { S.qI=e.target.value; const pos=e.target.selectionStart; render(); const q=$("#qI"); q.focus(); q.setSelectionRange(pos,pos); return; }
  if (e.target.id=="qP") { S.qP=e.target.value; const pos=e.target.selectionStart; render(); const q=$("#qP"); q.focus(); q.setSelectionRange(pos,pos); }
 });
