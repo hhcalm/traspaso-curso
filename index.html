@@ -110,6 +110,7 @@ label input,label select,label textarea{margin-top:4px;font-weight:400}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 dialog{border:0;border-radius:16px;padding:20px;max-width:340px;background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
+details.peligro{margin-top:12px;border:1.5px dashed #b3261e;border-radius:12px;padding:8px 12px}details.peligro summary{cursor:pointer;color:#b3261e;font-weight:700}
 fieldset[disabled]{opacity:.6}
 .olist{max-width:760px}
 .pvbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff4d6;color:#4a3500;border:2px solid var(--gold);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:15px}
@@ -318,6 +319,15 @@ let auth, db, saveT = null;
 
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2800)}
 function ask(m,ok="Sí, borrar",tit="⚠️ Atención"){return new Promise(r=>{$("#dlgMsg").textContent=m;$("#dlgOk").textContent=ok;$("#dlgT").textContent=tit;$("#dlgAlt").hidden=true;const d=$("#dlg");d.showModal();$("#dlgOk").onclick=()=>{d.close();r(true)};$("#dlgNo").onclick=()=>{d.close();r(false)}})}
+/* segunda confirmación: hay que escribir una palabra para habilitar el botón */
+function askEscrito(m, palabra="BORRAR", ok="Borrar definitivamente"){ return new Promise(r=>{
+ const d=document.createElement("dialog"); d.innerHTML=`<h3 class="dlgT">⚠️ Confirmación final</h3><p style="margin-top:0;white-space:pre-line"></p><label>Escriba <b>${palabra}</b> para confirmar<input autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div class="row"><button class="btn red" disabled>${ok}</button><button class="btn ghost">Cancelar</button></div>`;
+ d.querySelector("p").textContent=m; document.body.appendChild(d);
+ const inp=d.querySelector("input"), [bOk,bNo]=d.querySelectorAll("button");
+ const fin=v=>{ d.close(); d.remove(); r(v); };
+ inp.oninput=()=>{ bOk.disabled = inp.value.trim().toUpperCase()!==palabra; };
+ bOk.onclick=()=>fin(true); bNo.onclick=()=>fin(false); d.oncancel=e=>{ e.preventDefault(); fin(false); };
+ d.showModal(); inp.focus(); }); }
 /* diálogo con dos opciones + cancelar: devuelve "a", "b" o null */
 function elegir(m,a,bLbl,tit){return new Promise(r=>{$("#dlgMsg").textContent=m;$("#dlgT").textContent=tit;const ok=$("#dlgOk"),alt=$("#dlgAlt"),d=$("#dlg");ok.textContent=a;alt.textContent=bLbl;alt.hidden=false;d.showModal();ok.onclick=()=>{d.close();alt.hidden=true;r("a")};alt.onclick=()=>{d.close();alt.hidden=true;r("b")};$("#dlgNo").onclick=()=>{d.close();alt.hidden=true;r(null)}})}
 const slug = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || rid();
@@ -1355,7 +1365,7 @@ async function limpiarCurso(){
 function admVer(){
  S.vy=S.vy||ANIO();
  return `${S.cfg.anios.length>1?yearSel("vyr",S.vy):""}${perSel()}${pdfVariosHTML(S.vy)}<label>Curso<select id="vSel"><option value="">Elija un curso…</option>${S.cursos.map(c=>`<option value="${esc(c.id)}" ${c.id==S.vcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
- ${S.vcur&&S.vents?`<div class="row" style="margin-bottom:14px"><button class="btn" data-act="printV">Descargar PDF</button><button class="btn ghost" data-act="copyV">Copiar texto</button></div>${alumCard(S.vcur,S.vy)}${aggHTML(S.vcur,S.vents,S.isSuper?1:0,S.vy)}${S.isSuper?limpiarHTML():""}`:""}`;
+ ${S.vcur&&S.vents?`<div class="row" style="margin-bottom:14px"><button class="btn" data-act="printV">Descargar PDF</button><button class="btn ghost" data-act="copyV">Copiar texto</button></div>${alumCard(S.vcur,S.vy)}${aggHTML(S.vcur,S.vents,0,S.vy)}${S.isSuper?limpiarHTML():""}`:""}`;
 }
 const TIPOS = {profesor:"Profesor", curso:"Curso", respuesta:"Respuesta de profesor", config:"Checklist, preguntas o membrete", asignaciones:"Asignaciones", limpieza:"Limpieza de curso"};
 const fFecha = f => f?.toDate ? f.toDate().toLocaleString("es-CL",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "recién";
@@ -1469,7 +1479,7 @@ function respDetalle(e){
 function admResp(){
  const y=S.ry=S.ry||ANIO();
  if (S.rRaw===undefined || S.rY!==y) { S.rY=y; S.rRaw=null; cargaResp(); }
- const head=`<p class="mut" style="margin-top:0">Solo usted ve esta sección. Es de solo lectura: aquí no se borra ni se cambia nada. Usa los mismos datos que <b>Estadísticas</b> (mismo año, periodo y curso o ciclo), así que los totales coinciden. No se cuentan respuestas de cursos borrados (siguen guardadas).</p>
+ const head=`<p class="mut" style="margin-top:0">Solo usted ve esta sección. Aquí no se cambia nada; solo puede borrar una respuesta desde <b>Opciones avanzadas</b>, dentro de la respuesta completa, y con doble confirmación. Usa los mismos datos que <b>Estadísticas</b> (mismo año, periodo y curso o ciclo), así que los totales coinciden. No se cuentan respuestas de cursos borrados (siguen guardadas).</p>
  <div class="row" style="margin:0">${S.cfg.anios.length>1?yearSel("ryr",y):""}${perSel()}<label>Curso o ciclo<select id="rSel"><option value="">Todos los cursos</option><optgroup label="Por ciclo">${CICLOS.filter(([k])=>S.cursos.some(c=>cicloDe(c.id)==k)).map(([k,l])=>`<option value="${k}" ${S.rC==k?"selected":""}>${esc(l)}</option>`).join("")}</optgroup><optgroup label="Por curso">${S.cursos.map(c=>`<option value="${esc(c.id)}" ${S.rC==c.id?"selected":""}>${esc(c.nombre)}</option>`).join("")}</optgroup></select></label></div>`;
  if (!S.rRaw) return head+'<p class="mut">Cargando…</p>';
  const ents=viewEnts(S.rRaw,PV()).filter(e=>existeCurso(e.curso) && rIn(e.curso)).sort((a,b)=>(a.nombre||a.email).localeCompare(b.nombre||b.email)||ord(a.curso)-ord(b.curso));
@@ -1481,7 +1491,8 @@ function admResp(){
  <h2 class="sec">Han respondido (${N})</h2>
  ${N?ents.map(e=>{ const id=e._id, ab=S.rOpen==id; return `<div class="card" style="margin:0 0 8px"><div class="row" style="margin:0;align-items:center;justify-content:space-between"><div style="flex:1;min-width:200px"><b>${esc(e.nombre||e.email)}</b> <span class="mut">· ${esc(cnom(e.curso))}</span><br><small class="mut">${esc(e.email)} · última vez: ${fechaHora(e.updatedAt)}</small></div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="badge" style="background:#1e7d3a">${nMarc(e,"f")} ${nMarc(e,"f")==1?"fortaleza":"fortalezas"}</span><span class="badge" style="background:#b3261e">${nMarc(e,"d")} ${nMarc(e,"d")==1?"debilidad":"debilidades"}</span><button class="btn ghost sm" data-ropen="${esc(id)}" aria-expanded="${ab}">${ab?"Ocultar respuesta":"Ver respuesta completa"}</button></div></div>
-  ${ab?`<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:6px">${respDetalle(e)}</div>`:""}</div>`; }).join(""):'<div class="card mut">Nadie ha respondido todavía con estos filtros.</div>'}
+  ${ab?`<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:6px">${respDetalle(e)}
+  <details class="peligro"><summary>Opciones avanzadas</summary><p class="mut" style="margin:6px 0">Borrar elimina esta respuesta completa (checklist, comentarios y notas) de <b>${esc(e.nombre||e.email)}</b> en <b>${esc(cnom(e.curso))}</b>. Se pide confirmar dos veces y queda una copia en la Papelera.</p><button class="btn red sm" data-delres="${esc(id)}">Borrar esta respuesta…</button></details></div>`:""}</div>`; }).join(""):'<div class="card mut">Nadie ha respondido todavía con estos filtros.</div>'}
  <h2 class="sec">Aún no responden (${nPend})</h2>
  ${y!=ANIO()?'<p class="mut">La lista de pendientes solo se calcula para el año actual, porque depende de las asignaciones de cursos de este año.</p>':pend.length?`<div class="card">${pend.map(x=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(x.p.nombre||x.p.email)}</b>${x.p.invitado?' <small class="badge">✓ Invitado</small>':' <small class="mut">(no invitado)</small>'}<br><small class="mut">Falta: ${esc(x.cs.map(cname).join(", "))}</small></div>`).join("")}</div>`:'<div class="card mut">Todos los profesores asignados ya respondieron. 🎉</div>'}`;
 }
@@ -1717,6 +1728,21 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-amv"))) { const [t,ai,d]=v.split("|"), i=+ai, j=i+ +d, L=S.ce[t]; if (j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; render(); return flash("a"+t+j); }
  if ((v=g("data-tdel"))) { if (!await ask(`Va a quitar la sección "${S.ce.textos[v].titulo}".\n\nLo que los profesores escribieron ahí dejará de mostrarse en los informes. Se aplica al tocar Guardar.`,"Sí, quitar")) return; S.ce.textos.splice(+v,1); return render(); }
  if ((v=g("data-tmv"))) { const [a,d]=v.split("|").map(Number), j=a+d, L=S.ce.textos; if (j<0||j>=L.length) return; [L[a],L[j]]=[L[j],L[a]]; render(); return flash("t"+j); }
+ if ((v=g("data-delres"))) {
+  if (!S.isSuper || S.preview) return;
+  try {
+   const sn=await getDoc(doc(db,"entradas",v)); if (!sn.exists()) { toast("Esa respuesta ya no existe"); return; }
+   const d=sn.data(), pers=Object.keys(d.per||{}).length;
+   const tf=Object.values(d.per||{}).reduce((a,p)=>a+nMarc(p,"f"),0), td=Object.values(d.per||{}).reduce((a,p)=>a+nMarc(p,"d"),0);
+   const nTx=Object.values(d.per||{}).reduce((a,p)=>a+Object.values(p.txt||{}).filter(x=>(x||"").trim()).length,0);
+   const res=`Profesor(a): ${d.nombre||d.email}\nCorreo: ${d.email}\nCurso: ${cnom(d.curso)} · ${d.anio}\n${pers>1?`Periodos: ${pers} (se borran todos)\n`:""}Fortalezas marcadas: ${tf}\nDebilidades marcadas: ${td}\nNotas escritas: ${nTx}`;
+   if (!await ask(`Va a borrar esta respuesta completa:\n\n${res}\n\nEs una respuesta oficial. Revise que sea la correcta.`,"Continuar","⚠️ Borrar respuesta (1 de 2)")) return;
+   if (!await askEscrito(`Se borrará la respuesta de ${d.nombre||d.email} en ${cnom(d.curso)} ${d.anio}.\n\nQuedará una copia en la Papelera, desde donde se puede recuperar.`)) return;
+   const b=writeBatch(db); papel(b,"respuesta",`Borró la respuesta de ${d.nombre||d.email} en ${cnom(d.curso)} ${d.anio}`,[{col:"entradas",id:v,data:d}]); b.delete(doc(db,"entradas",v)); await b.commit();
+   S.rRaw=(S.rRaw||[]).filter(x=>x._id!=v); if (S.allRaw) { S.allRaw=S.allRaw.filter(x=>x._id!=v); S.allEnts=viewEnts(S.allRaw,PV()); } if (S.vents) S.vents=S.vents.filter(x=>x._id!=v); S.rOpen=null;
+   toast("Respuesta borrada. Quedó una copia en la Papelera."); render();
+  } catch(err){ toast("Error: "+(err.code||err.message)); }
+  return; }
  if ((v=g("data-delent"))) { if (!await ask(multiPer()?"Va a borrar esta respuesta del profesor en TODOS los periodos del año (checklist y comentarios).\n\nQueda una copia en la papelera del administrador principal.":"Va a borrar esta respuesta del profesor (checklist y comentarios).\n\nQueda una copia en la papelera del administrador principal.")) return;
   try { const sn=await getDoc(doc(db,"entradas",v)); const b=writeBatch(db); if (sn.exists()) { const d=sn.data(); papel(b,"respuesta",`Borró la respuesta de ${d.nombre||d.email} en ${cname(d.curso)} ${d.anio}`,[{col:"entradas",id:v,data:d}]); } b.delete(doc(db,"entradas",v)); await b.commit(); S.vents=S.vents.filter(x=>x._id!=v); toast("Respuesta borrada"); render(); } catch(err){ toast("Error: "+err.code); } return; }
  if ((v=g("data-deladm"))) { if (!await ask(`Va a quitar a ${v} como administrador.\n\nYa no podrá editar la plataforma.`,"Sí, quitar")) return;
