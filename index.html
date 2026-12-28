@@ -774,7 +774,7 @@ const invSel = () => { S.invS = S.invS || new Set(); return S.invS; };
 const remitentes = () => { const L=[{email:S.email,nombre:S.prof?.nombre||""}]; if (S.isSuper) for (const r of S.cfg.remitentes||[]) if (!L.some(x=>x.email==r.email)) L.push(r); return L; };
 const remSel = () => { const L=remitentes(), e=S.invFrom||LS.get("tc-invfrom"); return L.find(r=>r.email==e) || L[0]; };
 /* abre Gmail en una ventana pequeña centrada sobre la plataforma (en celulares se abre como pestaña) */
-function ventanaGmail(url){ const w=Math.min(760,screen.availWidth-40), h=Math.min(700,screen.availHeight-60), l=Math.max(0,(screen.availWidth-w)/2), t=Math.max(0,(screen.availHeight-h)/2);
+function ventanaGmail(url){ const w=Math.min(1000,screen.availWidth-40), h=Math.max(500,screen.availHeight-40), l=Math.max(0,(screen.availWidth-w)/2), t=0;
  const win=window.open(url,"gmailInv",`popup=yes,width=${w},height=${h},left=${l},top=${t}`); S.gmWin = win || window.open(url,"_blank"); try { win?.focus(); } catch(e){} }
 const cerrarGmail = () => { try { if (S.gmWin && !S.gmWin.closed) S.gmWin.close(); } catch(e){} S.gmWin=null; };
 /* texto editable de la invitación: si la persona lo cambió, se usa ese; si no, el texto original */
@@ -792,7 +792,7 @@ function invTexto(){ const e=invEd(); if (!e) { const b=invTextoBase(); return {
 /* arma el enlace de Gmail; si el mensaje tiene formato, se copia con formato para pegarlo en Gmail */
 function gmailUrl(campo, emails, t0){ const nf=remSel()?.nombre||S.prof?.nombre||"", t={...t0, html:conFirma(t0.html,nf), cuerpo:t0.cuerpo.replace(/\{firma\}/g,nf)}; const fmt=conFormato(t.html);
  if (fmt) { try { navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([t.html],{type:"text/html"}),"text/plain":new Blob([t.cuerpo],{type:"text/plain"})})]); } catch(e){} }
- return `https://mail.google.com/mail/?authuser=${encodeURIComponent(remSel().email)}&view=cm&fs=1&${campo}=${encodeURIComponent(emails.join(","))}&su=${encodeURIComponent(t.asunto)}${fmt?"":`&body=${encodeURIComponent(t.cuerpo)}`}`; }
+ return `https://mail.google.com/mail/?authuser=${encodeURIComponent(remSel().email)}&view=cm&fs=1&${campo}=${encodeURIComponent(emails.join(","))}&su=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(t.cuerpo)}`; }
 function invTextoBase(){
  const firma = remSel()?.nombre || S.prof?.nombre || "";
  return { asunto:"Acceso a Traspaso de curso – Colegio Adventista de Lota",
@@ -834,7 +834,7 @@ function invHTML(){
  <label>Asunto<input id="invAs" value="${esc(t.asunto)}"></label><b style="display:block;margin:10px 0 4px">Mensaje</b>
  <div class="edbar" role="toolbar" aria-label="Formato del texto"><button type="button" class="btn ghost sm" data-fmt="bold" title="Negrita"><b>N</b></button><button type="button" class="btn ghost sm" data-fmt="italic" title="Cursiva"><i>C</i></button><button type="button" class="btn ghost sm" data-fmt="underline" title="Subrayado"><u>S</u></button><span class="mut" style="font-size:13px;align-self:center">Seleccione el texto y toque N, C o S</span></div>
  <div id="invCu" class="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Mensaje">${t.html}</div>
- ${conFormato(t.html)?`<p class="mut" style="margin:8px 0">✎ El mensaje tiene formato: al abrir Gmail, haga clic en el cuerpo del correo y pegue con <b>Ctrl + V</b> (en el celular, mantenga presionado y elija <b>Pegar</b>). El texto ya queda copiado.</p>`:""}
+ ${conFormato(t.html)?`<p class="mut" style="margin:8px 0">✎ El mensaje tiene formato. Gmail se abre con el texto ya escrito, pero sin negrita. Para que quede con formato: en Gmail haga clic dentro del texto del correo, presione <b>Ctrl + A</b> y luego <b>Ctrl + V</b>. La versión con formato ya queda copiada.</p>`:""}
  ${invEd() && !t.cuerpo.includes(location.origin+location.pathname)?`<p style="color:var(--red,#b3261e);margin:0 0 8px"><b>⚠️ El mensaje no tiene el enlace a la plataforma.</b> Sin él, los profesores no sabrán dónde entrar.</p>`:""}
  <p class="mut" style="margin:6px 0 0;font-size:13px">Puede escribir <b>{firma}</b> y se reemplaza por el nombre de quien envía.</p>
  <div class="row" style="margin:10px 0 0"><button class="btn sm" data-act="invGuardaMio">Guardar como mi texto</button>${S.isSuper?`<button class="btn ghost sm" data-act="invGuardaTipo">Guardar como correo tipo para las UTP</button>${plantTipo()?`<button class="lnk red" data-act="invBorraTipo">Quitar correo tipo</button>`:""}`:""}</div></div>`; })()}
@@ -847,7 +847,8 @@ function invHTML(){
 }
 async function marcarInvitados(emails){
  if (!emails.length) return;
- const okEnv = await ask(`Primero toque "Enviar" en la ventana de Gmail. Después toque aquí "Sí, lo envié": la ventana de Gmail se cerrará sola y ${emails.length==1?"el profesor quedará registrado":`los ${emails.length} profesores quedarán registrados`} como ${emails.length==1?"invitado":"invitados"}.`,"Sí, lo envié","¿Envió la invitación?");
+ const fmtTxt = conFormato(invTexto().html) ? `Si quiere la negrita, cursiva y subrayado: en Gmail haga clic dentro del texto, presione Ctrl + A y luego Ctrl + V.\n\n` : "";
+ const okEnv = await ask(fmtTxt+`Toque "Enviar" en la ventana de Gmail. Después toque aquí "Sí, lo envié": la ventana de Gmail se cerrará sola y ${emails.length==1?"el profesor quedará registrado":`los ${emails.length} profesores quedarán registrados`} como ${emails.length==1?"invitado":"invitados"}.`,"Sí, lo envié","¿Envió la invitación?");
  if (!okEnv) return; cerrarGmail();
  const rs=remSel(), inv={fecha:Timestamp.now(), por:rs.email, porNombre:rs.nombre||S.prof?.nombre||rs.email};
  try { for (let i=0;i<emails.length;i+=400){ const b=writeBatch(db); emails.slice(i,i+400).forEach(e=>b.set(doc(db,"profesores",e),{invitado:inv},{merge:true})); await b.commit(); }
