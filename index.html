@@ -174,6 +174,7 @@ table.stack th,table.stack td{text-align:left;padding:7px 6px;border-bottom:1px 
 .pdfdoc table.pg{border:0;margin:0}
 .pdfdoc .pg>thead>tr>td,.pdfdoc .pg>tbody>tr>td,.pdfdoc .pg>tfoot>tr>td{border:0;padding:0}
 .pdfdoc .pg>tbody>tr{break-inside:auto}
+.pdfpg{display:flow-root}
 .pdfdoc .pm{display:flex;align-items:center;gap:12px;padding-bottom:8px;border-bottom:1.5pt solid #1d3c6e}
 .pdfdoc .pm img{height:58px;width:auto}
 .pdfdoc .pm .nm{font-size:12pt;font-weight:700;letter-spacing:.3px}
@@ -1186,6 +1187,37 @@ async function repHTML(cid, ents, y=ANIO()){
 /* ---------- descarga de informes en PDF ---------- */
 const cargaJS = (u,g) => window[g] ? Promise.resolve(window[g]) : new Promise((ok,no)=>{ const s=document.createElement("script"); s.src=u; s.onload=()=>ok(window[g]); s.onerror=()=>no(new Error("No se pudo cargar "+u)); document.head.appendChild(s); });
 const nomPDF = (cid,y) => `Traspaso ${cname(cid)} ${y}`.replace(/[\\/:*?"<>|]/g,"-");
+/* reparte el informe en hojas del alto de una página A4; las tablas que siguen en otra hoja repiten su encabezado */
+function paginar(src, PH){
+ const wrap=src.parentNode, out=[]; let pg;
+ const nueva=()=>{ pg=document.createElement("div"); pg.className="pdfdoc pdfpg"; wrap.appendChild(pg); out.push(pg); };
+ const cabe=()=>pg.getBoundingClientRect().height<=PH;
+ const esTit=x=>/^H[123]$/.test(x.tagName);
+ /* pasa a una hoja nueva; los títulos que quedaron al final de la hoja se van con su contenido */
+ const saltar=()=>{ const hs=[]; while (pg.lastElementChild && esTit(pg.lastElementChild)) { hs.unshift(pg.lastElementChild); pg.lastElementChild.remove(); }
+  if (!pg.children.length){ hs.forEach(h=>pg.appendChild(h)); return false; } /* la hoja solo tenía títulos: no se salta */
+  nueva(); hs.forEach(h=>pg.appendChild(h)); return true; };
+ nueva();
+ for (const b of [...src.children]){
+  if (b.tagName=="TABLE"){
+   const th=b.tHead, filas=[...b.querySelectorAll(":scope>tbody>tr, :scope>tr")];
+   const mk=()=>{ const t=b.cloneNode(false); if (th) t.appendChild(th.cloneNode(true)); const tb=document.createElement("tbody"); t.appendChild(tb); pg.appendChild(t); return tb; };
+   let tb=mk();
+   for (const r of filas){
+    tb.appendChild(r);
+    if (cabe()) continue;
+    r.remove();
+    if (!tb.rows.length){ tb.parentNode.remove(); saltar(); }
+    else nueva();
+    tb=mk(); tb.appendChild(r);
+   }
+  } else {
+   pg.appendChild(b);
+   if (!cabe()){ b.remove(); if (pg.children.length) saltar(); pg.appendChild(b); }
+  }
+ }
+ src.remove(); return out.filter(x=>x.children.length);
+}
 /* partes: [{cid, ents}]; cada curso empieza en una hoja nueva */
 async function pdfBlobN(partes, y, pie){
  const h2p = await cargaJS("https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js","html2pdf");
@@ -1196,9 +1228,11 @@ async function pdfBlobN(partes, y, pie){
   await Promise.all([...wrap.querySelectorAll("img")].map(img=>img.complete?0:new Promise(r=>{ img.onload=img.onerror=r; setTimeout(r,3000); })));
   /* el logo SVG se pasa a PNG para que salga en el PDF */
   for (const img of wrap.querySelectorAll('img[src^="data:image/svg"]')) { try { const c=document.createElement("canvas"), k=4, w=img.naturalWidth||120, h=img.naturalHeight||120; c.width=w*k; c.height=h*k; c.getContext("2d").drawImage(img,0,0,w*k,h*k); img.src=c.toDataURL("image/png"); await new Promise(r=>{ if (img.complete) r(); else { img.onload=img.onerror=r; } }); } catch(e){} }
-  const opt={margin:[14,0,18,0], image:{type:"jpeg",quality:0.95}, html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0}, jsPDF:{unit:"mm",format:"a4",orientation:"portrait"}, pagebreak:{mode:["css","legacy"], avoid:["tr","h2","h3",".firmas",".pm"]}};
-  let w = h2p().set(opt).from(els[0]).toPdf();
-  for (const el of els.slice(1)) w = w.get("pdf").then(pdf=>{ pdf.addPage(); }).from(el).toContainer().toCanvas().toPdf();
+  /* cada hoja se arma antes de pasarla al PDF: ninguna fila, título o párrafo queda cortado entre dos hojas */
+  const PH = 262*96/25.4, hojas=[]; for (const d of els) hojas.push(...paginar(d,PH));
+  const opt={margin:[14,0,18,0], image:{type:"jpeg",quality:0.95}, html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0}, jsPDF:{unit:"mm",format:"a4",orientation:"portrait"}, pagebreak:{mode:[]}};
+  let w = h2p().set(opt).from(hojas[0]).toPdf();
+  for (const el of hojas.slice(1)) w = w.get("pdf").then(pdf=>{ pdf.addPage(); }).from(el).toContainer().toCanvas().toPdf();
   const pdf = await w.get("pdf"); const n=pdf.internal.getNumberOfPages();
   for (let i=1;i<=n;i++){ pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(110); pdf.text(pie, 105, 289, {align:"center"}); pdf.text(`Página ${i} de ${n}`, 195, 289, {align:"right"}); }
   return pdf.output("blob");
