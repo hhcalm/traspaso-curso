@@ -109,6 +109,7 @@ fieldset[disabled]{opacity:.6}
 .olist{max-width:760px}
 .pvbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff4d6;color:#4a3500;border:2px solid var(--gold);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:15px}
 .pvbar .btn{background:#4a3500;color:#fff;border-color:#4a3500}
+.pv .chip,.pv textarea,.pv input,.pv [data-addbtn],.pv [data-copyprev],.pv [data-act="alAdd"],.pv [data-act="alSort"],.pv [data-act="alPrev"]{pointer-events:none;opacity:.7}
 .invl{max-height:min(60vh,520px);overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 12px}
 .invl .alc{padding:8px 0;border-bottom:1px solid var(--line)}.invl .alc:last-child{border-bottom:0}
 .invl small{display:block;color:var(--mut);font-weight:500}
@@ -433,7 +434,8 @@ function render(){
  else if (v=="alum") viewAlum();
  else if (v=="inv") viewInv();
  else if (v=="vercomo") app.innerHTML = `<h1 class="h">Ver como</h1>` + verComoHTML();
- if (S.preview) app.insertAdjacentHTML("afterbegin", `<div class="pvbar" role="status"><span>👁 <b>Vista previa:</b> está viendo la plataforma como <b>${esc(S.preview.nombre)}</b> (${esc(S.preview.perfil)}). Los cambios no se guardan.</span><button class="btn sm" data-act="pvExit">Salir de la vista previa</button></div>`);
+ app.classList.toggle("pv", !!S.preview);
+ if (S.preview) app.insertAdjacentHTML("afterbegin", `<div class="pvbar" role="status"><span>👁 <b>Vista previa:</b> está viendo la plataforma como <b>${esc(S.preview.nombre)}</b> (${esc(S.preview.perfil)}). Es solo para mirar: no se puede marcar ni escribir.</span><button class="btn sm" data-act="pvExit">Salir de la vista previa</button></div>`);
 }
 
 function chip(on, txt, attr, x){return `<button class="chip" ${attr} aria-pressed="${on}"><span class="bx">${on?"✓":""}</span>${esc(txt)}${x?'<span class="x" aria-label="Quitar">×</span>':""}</button>`}
