@@ -746,6 +746,9 @@ const invSel = () => { S.invS = S.invS || new Set(); return S.invS; };
 /* remitentes guardados (solo los elige el administrador principal; los demás envían desde su propia cuenta) */
 const remitentes = () => { const L=[{email:S.email,nombre:S.prof?.nombre||""}]; if (S.isSuper) for (const r of S.cfg.remitentes||[]) if (!L.some(x=>x.email==r.email)) L.push(r); return L; };
 const remSel = () => { const L=remitentes(), e=S.invFrom||LS.get("tc-invfrom"); return L.find(r=>r.email==e) || L[0]; };
+/* abre Gmail en una ventana pequeña centrada sobre la plataforma (en celulares se abre como pestaña) */
+function ventanaGmail(url){ const w=Math.min(760,screen.availWidth-40), h=Math.min(700,screen.availHeight-60), l=Math.max(0,(screen.availWidth-w)/2), t=Math.max(0,(screen.availHeight-h)/2);
+ const win=window.open(url,"gmailInv",`popup=yes,width=${w},height=${h},left=${l},top=${t}`); if (!win) window.open(url,"_blank"); else try { win.focus(); } catch(e){} }
 /* texto editable de la invitación: si la persona lo cambió, se usa ese; si no, el texto original */
 const invEd = () => { if (S.invEd===undefined) S.invEd = LS.get("tc-invtxt") || null; return S.invEd; };
 function invTexto(){ const e=invEd(); return e ? {asunto:e.asunto, cuerpo:e.cuerpo} : invTextoBase(); }
@@ -791,6 +794,7 @@ function invHTML(){
  <label style="display:flex;gap:10px;align-items:center;margin:0"><input type="checkbox" id="invRe" ${S.invRe?"checked":""} style="width:22px;height:22px"> Sí, quiero volver a enviarles la invitación</label>
  <button class="lnk" data-act="invQuitaYa" style="margin-top:6px">Quitarlos de la selección</button></div>`:""}
  ${sel.size?G.map((g,i)=>`<button class="btn" data-invgm="${i}" style="margin:0 8px 8px 0" ${bloq?"disabled":""}>${G.length>1?`Abrir Gmail · grupo ${i+1} de ${G.length} (${g.length})`:`Abrir Gmail (${g.length})`}</button>`).join(""):`<p class="mut" style="margin:0">Marque al menos un profesor.</p>`}
+ ${S.isSuper&&ya.length?`<div class="row"><button class="btn ghost sm" data-act="invLimpia">Quitar la marca de invitado a ${ya.length==1?"este profesor":`estos ${ya.length}`}</button></div>`:""}
  ${sel.size?`<div class="row"><button class="btn ghost sm" data-act="invCopiaM">Copiar los correos</button><button class="btn ghost sm" data-act="invCopiaT">Copiar el mensaje</button></div>`:""}</div>`;
 }
 async function marcarInvitados(emails){
@@ -984,7 +988,7 @@ function profEditor(p){
  <b>Cursos donde hace clases</b><p class="mut" style="margin:2px 0 8px">Toque para marcar o desmarcar.</p>
  <div class="chips">${S.cursos.map(c=>chip(ed.cursos.includes(c.id),c.nombre,`data-ec="${esc(c.id)}"`)).join("") || '<span class="mut">Primero crea los cursos.</span>'}</div>
  <div id="eAsig">${edAsigHTML()}</div>
- ${!p.nuevo&&p.invitado?`<p class="mut" style="margin:10px 0 0">✓ ${esc(invTxt(p))}</p>`:""}<p id="mailNota" hidden class="card" style="background:#fff4d6;color:#4a3500;border-color:var(--gold);margin:10px 0 0"></p>
+ ${!p.nuevo&&p.invitado?`<p class="mut" style="margin:10px 0 0">✓ ${esc(invTxt(p))}${S.isSuper?` · <button class="lnk" data-act="invLimpia1">Quitar marca</button>`:""}</p>`:""}<p id="mailNota" hidden class="card" style="background:#fff4d6;color:#4a3500;border-color:var(--gold);margin:10px 0 0"></p>
  <div class="row"><button class="btn" data-act="saveP">Guardar</button><button class="btn ghost" data-act="closeP">Cerrar</button>${p.nuevo?"":'<button class="btn ghost" data-act="mailP">Enviar invitación por Gmail</button>'+'<button class="btn red" data-act="delP">Eliminar</button>'}</div>${p.nuevo&&MAIL_ON?`<p class="mut" style="margin:8px 0 0">Al guardar, se le enviará un correo de bienvenida con el enlace a la plataforma.</p>`:""}</div>`;
 }
 function edAsigHTML(){
@@ -1383,7 +1387,7 @@ async function saveProf(){
 if (esNuevo && MAIL_ON) { toast("Enviando correo de bienvenida…"); const n=await avisar([p.email]); toast(n?"Guardado ✓ · correo de bienvenida enviado":"Guardado ✓ (no se pudo enviar el correo de bienvenida)"); }
 }
 function abrirGmail(emails){ const t=invTexto(), uno=emails.length==1;
- window.open(`https://mail.google.com/mail/?authuser=${encodeURIComponent(remSel().email)}&view=cm&fs=1&${uno?"to":"bcc"}=${encodeURIComponent(emails.join(","))}&su=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(t.cuerpo)}`,"_blank","noopener"); }
+ ventanaGmail(`https://mail.google.com/mail/?authuser=${encodeURIComponent(remSel().email)}&view=cm&fs=1&${uno?"to":"bcc"}=${encodeURIComponent(emails.join(","))}&su=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(t.cuerpo)}`); }
 function mailProf(){ const p = S.profes.find(x=>x.email==S.openP); if(!p) return;
  if (p.invitado && S.mailConf!=p.email) { S.mailConf=p.email; const n=$("#mailNota"); if (n) { n.hidden=false; n.innerHTML=`⚠️ ${esc(invTxt(p))}. Si quiere volver a enviarle la invitación, toque de nuevo <b>Enviar invitación por Gmail</b>.`; } return; }
  S.mailConf=null; abrirGmail([p.email]); return marcarInvitados([p.email]); }
@@ -1496,7 +1500,7 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-adel"))) { const [t,ai]=v.split("|"); if (!await ask(`Va a quitar el área "${S.ce[t][ai].nombre}" con sus ${S.ce[t][ai].items.length} elementos.\n\nSe aplica al tocar Guardar checklist.`,"Sí, quitar")) return; S.ce[t].splice(+ai,1); return render(); }
  if ((v=g("data-alum"))) { const [y,c]=v.split("|"); S.at=null; return openAlum(c,+y); }
  if ((v=g("data-invgm"))) { const G=invGrupos((S.profes||[]).filter(invPuede).filter(p=>invSel().has(p.email)).map(p=>p.email)), g2=G[+v]; if(!g2) return; const t=invTexto();
-  window.open(`https://mail.google.com/mail/?authuser=${encodeURIComponent(remSel().email)}&view=cm&fs=1&bcc=${encodeURIComponent(g2.join(","))}&su=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(t.cuerpo)}`,"_blank","noopener"); return marcarInvitados(g2); }
+  ventanaGmail(`https://mail.google.com/mail/?authuser=${encodeURIComponent(remSel().email)}&view=cm&fs=1&bcc=${encodeURIComponent(g2.join(","))}&su=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(t.cuerpo)}`); return marcarInvitados(g2); }
  if ((v=g("data-remdel"))) { if (!S.isSuper) return; const L=[...(S.cfg.remitentes||[])], r=L[+v]; if (!r || !await ask(`¿Quitar ${r.email} de la lista de correos para enviar?`,"Sí, quitar")) return; L.splice(+v,1); try { await setDoc(doc(db,"config","app"),{remitentes:L},{merge:true}); S.cfg.remitentes=L; if (S.invFrom==r.email) S.invFrom=null; render(); } catch(e){ toast("No se pudo guardar: "+e.code); } return; }
  if ((v=g("data-vc"))) { const sl=$("#vc"+v); return verComo(sl.value); }
  if ((v=g("data-alopen"))) { S.alOpen = S.alOpen==v ? null : v; S.alScroll=v; return render(); }
@@ -1543,6 +1547,11 @@ async function act(v){
  if (v=="goInv") { if (S.isAdmin) { S.sub="inv"; LS.set("tc-sub","inv"); S.openP=null; return render(); } return go("inv"); }
  if (v=="invTodos"||v=="invPend") { S.invRe=false; const q=(S.qI||"").toLowerCase(), fil=S.isAdmin?(S.invC||""):miCicloInv(); if (v=="invPend") invSel().clear(); (S.profes||[]).filter(invPuede).filter(p=>!fil||ciclosProf(p).includes(fil)||!ciclosProf(p).length).filter(p=>(p.nombre+" "+p.email).toLowerCase().includes(q)).filter(p=>v=="invTodos"||!p.invitado).forEach(p=>invSel().add(p.email)); return render(); }
  if (v=="invTxtReset") { if (!await ask("¿Volver al texto original de la invitación? Se pierden los cambios que hizo al texto.","Sí, volver")) return; S.invEd=null; LS.set("tc-invtxt",null); return render(); }
+ if (v=="invLimpia1") { const p=S.profes.find(x=>x.email==S.openP); if (!S.isSuper||!p) return; if (!await ask(`¿Quitar la marca "✓ Invitado" a ${p.nombre||p.email}? Volverá a aparecer como no invitado.`,"Sí, quitar la marca","Limpiar invitación")) return;
+  try { await setDoc(doc(db,"profesores",p.email),{invitado:null},{merge:true}); p.invitado=null; toast("Marca quitada ✓"); render(); } catch(e){ toast("No se pudo: "+e.code); } return; }
+ if (v=="invLimpia") { if (!S.isSuper) return; const L=(S.profes||[]).filter(p=>p.invitado && invSel().has(p.email)); if (!L.length) return;
+  if (!await ask(`Se quitará la marca "✓ Invitado" a ${L.length==1?L[0].nombre||L[0].email:`${L.length} profesores`}. No se envía ni se borra ningún correo; solo vuelven a aparecer como no invitados.`,"Sí, quitar la marca","Limpiar invitaciones")) return;
+  try { await commitChunks(L.map(p=>b=>b.set(doc(db,"profesores",p.email),{invitado:null},{merge:true}))); L.forEach(p=>p.invitado=null); S.invRe=false; toast("Marca de invitado quitada ✓"); render(); } catch(e){ toast("No se pudo: "+e.code); } return; }
  if (v=="invQuitaYa") { for (const p of S.profes||[]) if (p.invitado) invSel().delete(p.email); S.invRe=false; return render(); }
  if (v=="invNinguno") { invSel().clear(); return render(); }
  if (v=="invAuto") return invAuto();
