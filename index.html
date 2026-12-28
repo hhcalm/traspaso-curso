@@ -170,6 +170,29 @@ table.stack th,table.stack td{text-align:left;padding:7px 6px;border-bottom:1px 
 .logoPrev{display:flex;gap:14px;align-items:center;padding:12px;border:1.5px dashed var(--line);border-radius:12px;background:#fff;color:#111}
 .logoPrev img{max-height:70px;max-width:120px}
 #print{display:none}
+.pdfdoc{font:10.5pt/1.45 Arial,Helvetica,sans-serif;color:#000;background:#fff;padding:0 18mm;width:210mm;box-sizing:border-box}
+.pdfdoc table.pg{border:0;margin:0}
+.pdfdoc .pg>thead>tr>td,.pdfdoc .pg>tbody>tr>td,.pdfdoc .pg>tfoot>tr>td{border:0;padding:0}
+.pdfdoc .pg>tbody>tr{break-inside:auto}
+.pdfdoc .pm{display:flex;align-items:center;gap:12px;padding-bottom:8px;border-bottom:1.5pt solid #1d3c6e}
+.pdfdoc .pm img{height:58px;width:auto}
+.pdfdoc .pm .nm{font-size:12pt;font-weight:700;letter-spacing:.3px}
+.pdfdoc .pm .dr{font-size:9pt;color:#333}
+.pdfdoc .pm .lm{font-size:9pt;font-style:italic;color:#333}
+.pdfdoc h1{font-size:13.5pt;text-align:center;margin:18px 0 4px;text-transform:uppercase}
+.pdfdoc .sb{text-align:center;font-size:9.5pt;color:#444;margin:0 0 14px}
+.pdfdoc h2{font-size:11.5pt;margin:18px 0 6px;padding:4px 8px;background:#e8edf5;border-left:4pt solid #1d3c6e;break-after:avoid}
+.pdfdoc h3{font-size:10.5pt;margin:12px 0 4px;break-after:avoid}
+.pdfdoc table{width:100%;border-collapse:collapse;margin:0 0 6px}
+.pdfdoc th,.pdfdoc td{border:.75pt solid #888;padding:4px 7px;text-align:left;vertical-align:top}
+.pdfdoc th{background:#f1f3f6;font-weight:700}
+.pdfdoc td.n,.pdfdoc th.n{width:22%;text-align:center}
+.pdfdoc .dt td:first-child{width:32%;font-weight:700;background:#f7f8fa}
+.pdfdoc tr{break-inside:avoid}
+.pdfdoc .cm{margin:2px 0 4px;font-size:10pt}
+.pdfdoc .firmas{display:flex;justify-content:space-between;gap:24px;margin-top:60px;break-inside:avoid}
+.pdfdoc .firmas div{flex:1;text-align:center;border-top:.75pt solid #000;padding-top:4px;font-size:9.5pt}
+.pdfdoc *{color:#000}.pdfwrap{position:fixed;left:-12000px;top:0;z-index:-1}
 @media print{
  @page{size:A4;margin:0}
  html,body{background:#fff!important;color:#000!important}
@@ -565,7 +588,7 @@ function viewJefe(){
  app.innerHTML = `<h1 class="h">Jefatura · ${esc(cname(S.jcur))}</h1>
  ${js.length>1?`<label>Curso<select id="jSel">${js.map(id=>`<option value="${esc(id)}" ${id==S.jcur?"selected":""}>${esc(cname(id))}</option>`).join("")}</select></label>`:""}
  ${perSel()}<p class="mut">Aquí ve lo que escribió cada profesor del curso. Solo lectura.</p>
- <div class="row" style="margin-bottom:14px"><button class="btn" data-act="printJ">Imprimir / PDF</button><button class="btn ghost" data-act="copyJ">Copiar texto</button><button class="btn ghost" data-act="reloadJ">Actualizar</button></div>
+ <div class="row" style="margin-bottom:14px"><button class="btn" data-act="printJ">Descargar PDF</button><button class="btn ghost" data-act="copyJ">Copiar texto</button><button class="btn ghost" data-act="reloadJ">Actualizar</button></div>
  ${alumCard(S.jcur)}${aggHTML(S.jcur, S.jents||[])}`;
 }
 
@@ -577,11 +600,11 @@ async function openUcur(id){
  const mine=(S.res[rk(ANIO(),id)]||[]).find(r=>r.email==S.email); S.myRes=mine?.texto||""; render();
 }
 function viewUTP(){
- if (!S.ucur) { app.innerHTML=`<h1 class="h">Cursos</h1><p class="mut">Como Jefe UTP puede ver el informe de cada curso y dejar su perspectiva (opcional).</p>
+ if (!S.ucur) { app.innerHTML=`<h1 class="h">Cursos</h1><p class="mut">Como Jefe UTP puede ver el informe de cada curso y dejar su perspectiva (opcional).</p>${pdfVariosHTML(ANIO())}
   <div class="list">${S.cursos.map(c=>`<button class="item" data-ucur="${esc(c.id)}"><span>${esc(c.nombre)}<small>Jefe: ${esc(c.jefe?.nombre||"sin asignar")}</small></span><span aria-hidden="true">›</span></button>`).join("")}</div>`; return; }
  app.innerHTML=`<button class="lnk back" data-ucur="">‹ Cursos</button><h1 class="h">${esc(cname(S.ucur))}</h1>${perSel()}
  <div class="card"><label for="myRes">Su perspectiva como Jefe UTP <span class="mut">(opcional)</span><textarea id="myRes" rows="5" placeholder="Reseña del curso desde la mirada de UTP…">${esc(S.myRes)}</textarea></label><p class="mut" id="stR" style="margin:0">Se guarda automáticamente</p></div>
- <div class="row" style="margin-bottom:14px"><button class="btn" data-act="printU">Imprimir / PDF</button><button class="btn ghost" data-act="copyU">Copiar texto</button></div>
+ <div class="row" style="margin-bottom:14px"><button class="btn" data-act="printU">Descargar PDF</button><button class="btn ghost" data-act="copyU">Copiar texto</button></div>
  ${alumCard(S.ucur)}${aggHTML(S.ucur, S.uents||[])}`;
 }
 function queueRes(){ const st=$("#stR"); if(st) st.textContent="Guardando…"; clearTimeout(resT); resT=setTimeout(saveRes,800); }
@@ -681,7 +704,7 @@ function viewHist(){
   return `<div class="card"><h3>${x.y} · ${esc(cname(x.cid))}<small class="mut">${N} ${N==1?"respuesta":"respuestas"}</small></h3>
   ${N?["f","d"].map(t=>`<p style="margin:6px 0 2px;font-weight:800;color:var(--${t=="f"?"main":"acc"})">${t=="f"?"Fortalezas principales":"Debilidades principales"}</p>${top(x.ents,t).map(r=>`<div class="ag ${t}" style="margin-bottom:6px"><div class="agt"><span>${esc(r.txt)}</span><span>${Math.round(r.n/N*100)}%</span></div><div class="bar"><i style="width:${r.n/N*100}%"></i></div></div>`).join("")||'<p class="mut" style="margin:0">—</p>'}`).join(""):'<p class="mut">Sin respuestas ese año.</p>'}
   ${rs.length?`<p class="nt"><b>UTP:</b> ${esc(rs.map(r=>r.texto.trim()).join(" / "))}</p>`:""}
-  ${N?`<div class="row"><button class="btn sm" data-hprint="${x.y}|${esc(x.cid)}">Imprimir informe ${x.y}</button></div>`:""}</div>`}).join("")+`</div>`;
+  ${N?`<div class="row"><button class="btn sm" data-hprint="${x.y}|${esc(x.cid)}">Descargar PDF ${x.y}</button></div>`:""}</div>`}).join("")+`</div>`;
  app.innerHTML=h;
 }
 
@@ -1129,7 +1152,7 @@ function admMemb(){
  <label>Lema<input data-ct="lema" value="${esc(c.lema)}"></label></div>
  <div class="sticky"><button class="btn big" data-act="saveCfg">Guardar membrete</button></div>`;
 }
-async function printRep(cid, ents, y=ANIO()){
+async function repHTML(cid, ents, y=ANIO()){
  const AL=await loadAlum(cid,y);
  const c=S.cursos.find(x=>x.id==cid)||{}, jf=c.hist?.[y]||(y==ANIO()?c.jefe:null), K=S.cfg, R=["I","II","III","IV","V","VI","VII","VIII","IX","X"], N=ents.length;
  const fecha=new Date().toLocaleDateString("es-CL",{day:"numeric",month:"long",year:"numeric"});
@@ -1153,11 +1176,61 @@ async function printRep(cid, ents, y=ANIO()){
  for (const T of K.textos){ const xs=ents.filter(e=>(e.txt?.[T.id]||"").trim()); if(!xs.length) continue;
   h+=`<h2>${R[k++]||k}. ${esc(T.titulo)}</h2>${xs.map(e=>`<p class="cm"><b>${esc(e.nombre||e.email)}:</b> ${esc(e.txt[T.id].trim())}</p>`).join("")}`; }
  { const rs=(S.res[rk(y,cid)]||[]).filter(r=>(r.texto||"").trim()); if (rs.length) h+=`<h2>${R[k++]||k}. Perspectiva de la Unidad Técnico Pedagógica</h2>${rs.map(r=>`<p class="cm"><b>${esc(r.nombre||r.email)}:</b> ${esc(r.texto.trim())}</p>`).join("")}`; }
- h+=`<div class="firmas"><div>Profesor(a) jefe saliente<br>${esc(jf?.nombre||"")}</div><div>Profesor(a) jefe entrante</div><div>Jefe(a) UTP</div></div>
- <div class="ft">${esc(K.colegio)} · Informe de traspaso ${esc(cname(cid))} ${y} · Documento de uso interno y confidencial</div>`;
- $("#print").innerHTML='<table class="pg"><thead><tr><td><div style="height:14mm"></div></td></tr></thead><tbody><tr><td>'+h+'</td></tr></tbody><tfoot><tr><td><div style="height:18mm"></div></td></tr></tfoot></table>';
- const img=$("#print img"), go=()=>setTimeout(()=>{ try{ window.print(); }catch(e){ toast("Su navegador no permite imprimir desde aquí"); } },150);
- if (img && !img.complete) { img.onload=go; img.onerror=go; } else go();
+ h+=`<div class="firmas"><div>Profesor(a) jefe saliente<br>${esc(jf?.nombre||"")}</div><div>Profesor(a) jefe entrante</div><div>Jefe(a) UTP</div></div>`;
+ return h;
+}
+/* ---------- descarga de informes en PDF ---------- */
+const cargaJS = (u,g) => window[g] ? Promise.resolve(window[g]) : new Promise((ok,no)=>{ const s=document.createElement("script"); s.src=u; s.onload=()=>ok(window[g]); s.onerror=()=>no(new Error("No se pudo cargar "+u)); document.head.appendChild(s); });
+const nomPDF = (cid,y) => `Traspaso ${cname(cid)} ${y}`.replace(/[\\/:*?"<>|]/g,"-");
+/* partes: [{cid, ents}]; cada curso empieza en una hoja nueva */
+async function pdfBlobN(partes, y, pie){
+ const h2p = await cargaJS("https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js","html2pdf");
+ const wrap=document.createElement("div"); wrap.className="pdfwrap"; document.body.appendChild(wrap);
+ try {
+  const els=[]; for (const pt of partes){ const d=document.createElement("div"); d.className="pdfdoc"; d.innerHTML=await repHTML(pt.cid, pt.ents, y); wrap.appendChild(d); els.push(d); }
+  await Promise.all([...wrap.querySelectorAll("img")].map(img=>img.complete?0:new Promise(r=>{ img.onload=img.onerror=r; setTimeout(r,3000); })));
+  /* el logo SVG se pasa a PNG para que salga en el PDF */
+  for (const img of wrap.querySelectorAll('img[src^="data:image/svg"]')) { try { const c=document.createElement("canvas"), k=4, w=img.naturalWidth||120, h=img.naturalHeight||120; c.width=w*k; c.height=h*k; c.getContext("2d").drawImage(img,0,0,w*k,h*k); img.src=c.toDataURL("image/png"); await new Promise(r=>{ if (img.complete) r(); else { img.onload=img.onerror=r; } }); } catch(e){} }
+  const opt={margin:[14,0,18,0], image:{type:"jpeg",quality:0.95}, html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"}, jsPDF:{unit:"mm",format:"a4",orientation:"portrait"}, pagebreak:{mode:["css","legacy"], avoid:["tr","h2","h3",".firmas",".pm"]}};
+  let w = h2p().set(opt).from(els[0]).toPdf();
+  for (const el of els.slice(1)) w = w.get("pdf").then(pdf=>{ pdf.addPage(); }).from(el).toContainer().toCanvas().toPdf();
+  const pdf = await w.get("pdf"); const n=pdf.internal.getNumberOfPages();
+  for (let i=1;i<=n;i++){ pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(110); pdf.text(pie, 105, 289, {align:"center"}); pdf.text(`Página ${i} de ${n}`, 195, 289, {align:"right"}); }
+  return pdf.output("blob");
+ } finally { wrap.remove(); }
+}
+const pdfBlob = (cid, ents, y) => pdfBlobN([{cid,ents}], y, `${S.cfg.colegio||""} · Informe de traspaso ${cname(cid)} ${y} · Documento de uso interno y confidencial`);
+function bajar(blob, nombre){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=nombre; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },2000); }
+async function printRep(cid, ents, y=ANIO()){
+ toast("Preparando el PDF…");
+ try { bajar(await pdfBlob(cid, ents, y), nomPDF(cid,y)+".pdf"); toast("PDF descargado ✓"); }
+ catch(e){ console.error(e); toast("No se pudo crear el PDF. Revise su conexión e intente de nuevo."); }
+}
+/* varios cursos: uno solo baja el PDF; varios bajan un ZIP con un PDF por curso */
+const pdfSel = () => { S.pdfSel = S.pdfSel || new Set(); return S.pdfSel; };
+function pdfVariosHTML(y){
+ const sel=pdfSel(), cic=c=>{ const x=cicloDe(c.id); return x=="@media"?"media":"basica"; };
+ return `<details class="card" ${S.pdfOpen?"open":""} id="pdfBox"><summary style="font-weight:800;cursor:pointer;min-height:28px">⬇️ Descargar varios informes en PDF</summary>
+ <p class="mut">Elija los cursos (${y}${multiPer()?" · "+esc(pname(PV())):""}).</p>
+ <div class="row" style="margin:0 0 8px"><button class="btn ghost sm" data-pdfq="todos">Todos</button><button class="btn ghost sm" data-pdfq="basica">Enseñanza básica</button><button class="btn ghost sm" data-pdfq="media">Enseñanza media</button><button class="btn ghost sm" data-pdfq="ninguno">Ninguno</button></div>
+ <div class="chips">${S.cursos.map(c=>chip(sel.has(c.id),c.nombre,`data-pdfc="${esc(c.id)}"`)).join("")}</div>
+ ${sel.size>1?`<div class="seg" style="margin:10px 0 0"><button data-pdfm="uno" aria-pressed="${S.pdfModo!="sep"}">Todos juntos en un solo PDF</button><button data-pdfm="sep" aria-pressed="${S.pdfModo=="sep"}">Un PDF por curso (.zip)</button></div>`:""}
+ <div class="row"><button class="btn" data-act="pdfVarios" data-y="${y}" ${sel.size?"":"disabled"}>Descargar ${sel.size||""} ${sel.size==1?"informe":"informes"}</button><span class="mut" id="pdfProg" style="align-self:center"></span></div></details>`;
+}
+async function pdfVarios(y){
+ const ids=S.cursos.map(c=>c.id).filter(id=>pdfSel().has(id)); if (!ids.length) return;
+ const prog=t=>{ const e=$("#pdfProg"); if (e) e.textContent=t; };
+ const bt=app.querySelector('[data-act="pdfVarios"]'); if (bt) bt.disabled=true;
+ try {
+  if (ids.length==1) { prog("Preparando…"); const [ents]=await Promise.all([loadEnts(ids[0],y), loadRes(ids[0],y)]); bajar(await pdfBlob(ids[0],ents,y), nomPDF(ids[0],y)+".pdf"); }
+  else if (S.pdfModo!="sep") { const partes=[]; for (let i=0;i<ids.length;i++){ prog(`Reuniendo ${i+1} de ${ids.length}: ${cname(ids[i])}…`); const [ents]=await Promise.all([loadEnts(ids[i],y), loadRes(ids[i],y)]); partes.push({cid:ids[i],ents}); }
+   prog("Armando el PDF… (puede tardar un poco)"); bajar(await pdfBlobN(partes, y, `${S.cfg.colegio||""} · Informes de traspaso ${y} · Documento de uso interno y confidencial`), `Informes de traspaso ${y}.pdf`); }
+  else { const JSZip = await cargaJS("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js","JSZip"), zip=new JSZip();
+   for (let i=0;i<ids.length;i++){ prog(`Preparando ${i+1} de ${ids.length}: ${cname(ids[i])}…`); const [ents]=await Promise.all([loadEnts(ids[i],y), loadRes(ids[i],y)]); zip.file(nomPDF(ids[i],y)+".pdf", await pdfBlob(ids[i],ents,y)); }
+   prog("Comprimiendo…"); bajar(await zip.generateAsync({type:"blob"}), `Informes de traspaso ${y}.zip`); }
+  prog(""); toast("Descarga lista ✓");
+ } catch(e){ console.error(e); prog(""); toast("No se pudo crear los PDF. Revise su conexión e intente de nuevo."); }
+ if (bt) bt.disabled=false;
 }
 function limpiarHTML(){
  return `<details class="card" style="border-color:#b3261e;margin-top:18px"><summary style="font-weight:800;cursor:pointer;color:#b3261e;min-height:28px">🧹 Limpiar ${esc(cname(S.vcur))} ${S.vy} (solo administrador principal)</summary>
@@ -1222,8 +1295,8 @@ async function limpiarCurso(){
 }
 function admVer(){
  S.vy=S.vy||ANIO();
- return `${S.cfg.anios.length>1?yearSel("vyr",S.vy):""}${perSel()}<label>Curso<select id="vSel"><option value="">Elija un curso…</option>${S.cursos.map(c=>`<option value="${esc(c.id)}" ${c.id==S.vcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
- ${S.vcur&&S.vents?`<div class="row" style="margin-bottom:14px"><button class="btn" data-act="printV">Imprimir / PDF</button><button class="btn ghost" data-act="copyV">Copiar texto</button></div>${alumCard(S.vcur,S.vy)}${aggHTML(S.vcur,S.vents,S.isSuper?1:0,S.vy)}${S.isSuper?limpiarHTML():""}`:""}`;
+ return `${S.cfg.anios.length>1?yearSel("vyr",S.vy):""}${perSel()}${pdfVariosHTML(S.vy)}<label>Curso<select id="vSel"><option value="">Elija un curso…</option>${S.cursos.map(c=>`<option value="${esc(c.id)}" ${c.id==S.vcur?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+ ${S.vcur&&S.vents?`<div class="row" style="margin-bottom:14px"><button class="btn" data-act="printV">Descargar PDF</button><button class="btn ghost" data-act="copyV">Copiar texto</button></div>${alumCard(S.vcur,S.vy)}${aggHTML(S.vcur,S.vents,S.isSuper?1:0,S.vy)}${S.isSuper?limpiarHTML():""}`:""}`;
 }
 const TIPOS = {profesor:"Profesor", curso:"Curso", respuesta:"Respuesta de profesor", config:"Checklist, preguntas o membrete", asignaciones:"Asignaciones", limpieza:"Limpieza de curso"};
 const fFecha = f => f?.toDate ? f.toDate().toLocaleString("es-CL",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "recién";
@@ -1528,6 +1601,9 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-invgm"))) { const G=invGrupos((S.profes||[]).filter(invPuede).filter(p=>invSel().has(p.email)).map(p=>p.email)), g2=G[+v]; if(!g2) return; const t=invTexto();
   ventanaGmail(gmailUrl("bcc", g2, t)); return marcarInvitados(g2); }
  if ((v=g("data-fmt"))) { $("#invCu")?.focus(); document.execCommand(v,false); const ed=$("#invCu"); if (ed) { S.invEd={asunto:$("#invAs").value, html:ed.innerHTML}; } return; }
+ if ((v=g("data-pdfc"))) { const s2=pdfSel(); s2.has(v)?s2.delete(v):s2.add(v); S.pdfOpen=1; return render(); }
+ if ((v=g("data-pdfm"))) { S.pdfModo=v; S.pdfOpen=1; return render(); }
+ if ((v=g("data-pdfq"))) { const s2=pdfSel(); s2.clear(); if (v!="ninguno") S.cursos.forEach(c=>{ const x=cicloDe(c.id), k=x=="@media"?"media":"basica"; if (v=="todos"||v==k) s2.add(c.id); }); S.pdfOpen=1; return render(); }
  if ((v=g("data-remdel"))) { if (!S.isSuper) return; const L=[...(S.cfg.remitentes||[])], r=L[+v]; if (!r || !await ask(`¿Quitar ${r.email} de la lista de correos para enviar?`,"Sí, quitar")) return; L.splice(+v,1); try { await setDoc(doc(db,"config","app"),{remitentes:L},{merge:true}); S.cfg.remitentes=L; if (S.invFrom==r.email) S.invFrom=null; render(); } catch(e){ toast("No se pudo guardar: "+e.code); } return; }
  if ((v=g("data-vc"))) { const sl=$("#vc"+v); return verComo(sl.value); }
  if ((v=g("data-alopen"))) { S.alOpen = S.alOpen==v ? null : v; S.alScroll=v; return render(); }
@@ -1554,6 +1630,7 @@ async function act(v){
  if (v=="printJ") return printRep(S.jcur, S.jents||[]);
  if (v=="printU") return printRep(S.ucur, S.uents||[]);
  if (v=="copyU") return copyRep(S.ucur, S.uents||[]);
+ if (v=="pdfVarios") return pdfVarios(+(app.querySelector('[data-act="pdfVarios"]')?.dataset.y)||ANIO());
  if (v=="printV") return printRep(S.vcur, S.vents||[], S.vy||ANIO());
  if (v=="logoDel") { if (!await ask("Va a quitar el logo del membrete. Se usará el logo A por defecto.\n\nSe aplica al tocar Guardar.","Sí, quitar")) return; S.ce.logo=""; return render(); }
  if (v=="bulkP") return bulkProfes();
