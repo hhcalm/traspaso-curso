@@ -338,7 +338,7 @@ function tabs(){
  if (S.prof && misCursos().length) it.push(["home","Mis cursos"]);
  if (S.prof && jefeDe().length) it.push(["jefe","Jefatura"]);
  if (isUTP()) it.push(["utp","Cursos"],["jefs","Jefaturas"],["utptx","Secciones"]);
- if (isUTP() && !S.isAdmin) it.push(["inv","Invitaciones"],["vercomo","Ver como"]);
+ if (isUTP() && !S.isAdmin) it.push(["inv","Invitaciones"], ...(S.preview?[]:[["vercomo","Ver como"]]));
  if (canStats()) it.push(["stats","Estadísticas"]);
  if (S.isAdmin || isUTP() || (S.prof && jefeDe().length)) it.push(["hist","Historial"]);
  if (S.isAdmin) it.push(["admin","Administración"]);
@@ -356,7 +356,7 @@ async function go(v){
  if (v=="stats") return openStats();
  if (v=="jefs") return openJefs();
  if (v=="inv") return openInv();
- if (v=="vercomo") return openInv("vercomo");
+ if (v=="vercomo") { if (S.preview) return go(tabs()[0]?.[0]||"home"); return openInv("vercomo"); }
  if (v=="utptx") { S.ce=clone(S.cfg); S.view="utptx"; return render(); } if (v=="hist") { S.view="hist"; return render(); } if (v=="utp") { S.view="utp"; S.ucur=null; return render(); }
  S.view=v; render();
 }
@@ -871,6 +871,7 @@ function verComoHTML(){
  ${L.length?`<div class="row" style="margin:0"><select id="vc${i}" aria-label="Elegir persona">${L.map(p=>`<option value="${esc(p.email)}">${esc(p.nombre||p.email)}</option>`).join("")}</select><button class="btn" data-vc="${i}">Ver como esta persona</button></div>`:`<p class="mut" style="margin:0">No hay profesores con este perfil.</p>`}</div>`).join("")}`;
 }
 function verComo(email){
+ if (S.preview) { toast("Ya está en una vista previa. Salga primero para ver como otra persona."); return; }
  const p=(S.profes||[]).find(x=>x.email==email); if(!p) return;
  S.real={email:S.email,isAdmin:S.isAdmin,isSuper:S.isSuper,prof:S.prof,sub:S.sub,profes:S.profes,view:S.view};
  S.preview={nombre:p.nombre||p.email, perfil:perfilDe(p)};
