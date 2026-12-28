@@ -1190,18 +1190,19 @@ const nomPDF = (cid,y) => `Traspaso ${cname(cid)} ${y}`.replace(/[\\/:*?"<>|]/g,
 async function pdfBlobN(partes, y, pie){
  const h2p = await cargaJS("https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js","html2pdf");
  const wrap=document.createElement("div"); wrap.className="pdfwrap"; document.body.appendChild(wrap);
+ const sx=scrollX, sy=scrollY; scrollTo(0,0); /* si la página está desplazada, el membrete sale corrido hacia abajo */
  try {
   const els=[]; for (const pt of partes){ const d=document.createElement("div"); d.className="pdfdoc"; d.innerHTML=await repHTML(pt.cid, pt.ents, y); wrap.appendChild(d); els.push(d); }
   await Promise.all([...wrap.querySelectorAll("img")].map(img=>img.complete?0:new Promise(r=>{ img.onload=img.onerror=r; setTimeout(r,3000); })));
   /* el logo SVG se pasa a PNG para que salga en el PDF */
   for (const img of wrap.querySelectorAll('img[src^="data:image/svg"]')) { try { const c=document.createElement("canvas"), k=4, w=img.naturalWidth||120, h=img.naturalHeight||120; c.width=w*k; c.height=h*k; c.getContext("2d").drawImage(img,0,0,w*k,h*k); img.src=c.toDataURL("image/png"); await new Promise(r=>{ if (img.complete) r(); else { img.onload=img.onerror=r; } }); } catch(e){} }
-  const opt={margin:[14,0,18,0], image:{type:"jpeg",quality:0.95}, html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"}, jsPDF:{unit:"mm",format:"a4",orientation:"portrait"}, pagebreak:{mode:["css","legacy"], avoid:["tr","h2","h3",".firmas",".pm"]}};
+  const opt={margin:[14,0,18,0], image:{type:"jpeg",quality:0.95}, html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0}, jsPDF:{unit:"mm",format:"a4",orientation:"portrait"}, pagebreak:{mode:["css","legacy"], avoid:["tr","h2","h3",".firmas",".pm"]}};
   let w = h2p().set(opt).from(els[0]).toPdf();
   for (const el of els.slice(1)) w = w.get("pdf").then(pdf=>{ pdf.addPage(); }).from(el).toContainer().toCanvas().toPdf();
   const pdf = await w.get("pdf"); const n=pdf.internal.getNumberOfPages();
   for (let i=1;i<=n;i++){ pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(110); pdf.text(pie, 105, 289, {align:"center"}); pdf.text(`Página ${i} de ${n}`, 195, 289, {align:"right"}); }
   return pdf.output("blob");
- } finally { wrap.remove(); }
+ } finally { wrap.remove(); scrollTo(sx,sy); }
 }
 const pdfBlob = (cid, ents, y) => pdfBlobN([{cid,ents}], y, `${S.cfg.colegio||""} · Informe de traspaso ${cname(cid)} ${y} · Documento de uso interno y confidencial`);
 function bajar(blob, nombre){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=nombre; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },2000); }
