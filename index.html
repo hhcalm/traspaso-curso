@@ -402,7 +402,7 @@ async function onUser(u){
  const first = tabs()[0]?.[0];
  if (!first) { S.view="home"; return render(); }
  const last = LS.get("tc-view"), sub = LS.get("tc-sub");
- if (sub && SUBS.some(([k])=>k==sub) && (sub!="papelera"||S.isSuper)) S.sub = sub;
+ if (sub && SUBS.some(([k])=>k==sub) && (!["papelera","resp"].includes(sub)||S.isSuper)) S.sub = sub;
  return go(tabs().some(([k])=>k==last) ? last : first);
 }
 
@@ -995,9 +995,9 @@ async function openAdmin(){
  S.ce = clone(S.cfg); S.mx=null;
  try { const b=writeBatch(db); if (syncHist(b)) await b.commit(); } catch(e){}
 }
-const SUBS = [["anio","Año escolar"],["prof","Profesores"],["asig","Asignar cursos"],["cursos","Cursos"],["check","Checklist"],["textos","Secciones de texto"],["memb","Membrete"],["ver","Ver cursos"],["inv","Invitaciones"],["vercomo","Ver como…"],["admins","Administradores"],["papelera","Papelera y respaldo"]];
+const SUBS = [["anio","Año escolar"],["prof","Profesores"],["asig","Asignar cursos"],["cursos","Cursos"],["check","Checklist"],["textos","Secciones de texto"],["memb","Membrete"],["ver","Ver cursos"],["resp","Quién ha respondido"],["inv","Invitaciones"],["vercomo","Ver como…"],["admins","Administradores"],["papelera","Papelera y respaldo"]];
 function viewAdmin(){
- let h = `<h1 class="h">Administración</h1><div class="sub">${SUBS.filter(([k])=>k!="papelera"||S.isSuper).map(([k,l])=>`<button data-sub="${k}" aria-selected="${S.sub==k}">${l}</button>`).join("")}</div>`;
+ let h = `<h1 class="h">Administración</h1><div class="sub">${SUBS.filter(([k])=>!["papelera","resp"].includes(k)||S.isSuper).map(([k,l])=>`<button data-sub="${k}" aria-selected="${S.sub==k}">${l}</button>`).join("")}</div>`;
  const s = S.sub;
  if (s=="anio") h += admAnio();
  if (s=="prof") h += admProf();
@@ -1009,6 +1009,7 @@ function viewAdmin(){
  if (s=="ver") h += admVer();
  if (s=="admins") h += admAdmins();
  if (s=="papelera" && S.isSuper) h += admPapelera();
+ if (s=="resp" && S.isSuper) h += admResp();
  if (s=="inv") h += invHTML();
  if (s=="vercomo") h += verComoHTML();
  app.innerHTML = h;
@@ -1388,6 +1389,45 @@ function syncCursos(b){
   b.set(doc(db,"cursos",c.id), {profes:c.profes, jefe:c.jefe, hist:{[ANIO()]:c.jefe}}, {merge:true});
  }
 }
+/* ---------- quién ha respondido (solo administrador principal; solo lectura) ---------- */
+const nMarc = (e,t) => S.cfg[t].reduce((a,Ar)=>a+uniq([...(e.sel?.[t]?.[Ar.id]||[]),...(e.custom?.[t]?.[Ar.id]||[])]).length,0);
+const rIn = cid => !S.rC ? true : S.rC.startsWith("@") ? cicloDe(cid)==S.rC : cid==S.rC;
+const cnom = id => S.cursos.some(c=>c.id==id) ? cname(id) : `${id} (curso eliminado)`;
+async function cargaResp(){ const y=S.ry||ANIO();
+ try { const [q,p]=await Promise.all([getDocs(query(collection(db,"entradas"),where("anio","==",y))), getDocs(collection(db,"profesores"))]);
+  S.rRaw=q.docs.map(d=>({_id:d.id,...d.data()})); S.profes=p.docs.map(d=>({email:d.id,cursos:[],jefeDe:[],...d.data()})).sort((x,z)=>(x.nombre||x.email).localeCompare(z.nombre||z.email)); }
+ catch(e){ S.rRaw=[]; toast("No se pudo cargar las respuestas"); }
+ if (S.view=="admin" && S.sub=="resp") render(); }
+function fechaHora(t){ const d=t?.toDate?t.toDate():t?.seconds?new Date(t.seconds*1000):null; return d?d.toLocaleString("es-CL",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"—"; }
+function respDetalle(e){
+ let h="";
+ for (const [t,tl] of [["f","Fortalezas"],["d","Debilidades"]]){
+  const bl=S.cfg[t].map(Ar=>{ const sel=uniq(e.sel?.[t]?.[Ar.id]||[]), cus=uniq(e.custom?.[t]?.[Ar.id]||[]), nt=(e.notes?.[t]?.[Ar.id]||"").trim(); if(!sel.length&&!cus.length&&!nt) return "";
+   return `<div style="margin:6px 0 10px"><b>${esc(Ar.nombre)}</b><ul style="margin:4px 0">${sel.map(x=>`<li>${esc(x)}</li>`).join("")}${cus.map(x=>`<li>${esc(x)} <small class="mut">(agregado por el profesor)</small></li>`).join("")}</ul>${nt?`<p class="nt" style="margin:2px 0"><b>Comentario:</b> ${esc(nt)}</p>`:""}</div>`; }).join("");
+  h+=`<h3 class="sec ${t}" style="margin:10px 0 4px">${tl} (${nMarc(e,t)})</h3>${bl||'<p class="mut" style="margin:0">Nada marcado.</p>'}`; }
+ const tx=S.cfg.textos.filter(T=>(e.txt?.[T.id]||"").trim());
+ h+=`<h3 style="margin:10px 0 4px">Notas escritas</h3>${tx.length?tx.map(T=>`<p class="nt"><b>${esc(T.titulo)}:</b> ${esc(e.txt[T.id].trim())}</p>`).join(""):'<p class="mut" style="margin:0">Sin notas escritas.</p>'}`;
+ return h;
+}
+function admResp(){
+ const y=S.ry=S.ry||ANIO();
+ if (S.rRaw===undefined || S.rY!==y) { S.rY=y; S.rRaw=null; cargaResp(); }
+ const head=`<p class="mut" style="margin-top:0">Solo usted ve esta sección. Es de solo lectura: aquí no se borra ni se cambia nada. Usa los mismos datos que <b>Estadísticas</b> (mismo año, periodo y curso o ciclo), así que los totales coinciden.</p>
+ <div class="row" style="margin:0">${S.cfg.anios.length>1?yearSel("ryr",y):""}${perSel()}<label>Curso o ciclo<select id="rSel"><option value="">Todos los cursos</option><optgroup label="Por ciclo">${CICLOS.filter(([k])=>S.cursos.some(c=>cicloDe(c.id)==k)).map(([k,l])=>`<option value="${k}" ${S.rC==k?"selected":""}>${esc(l)}</option>`).join("")}</optgroup><optgroup label="Por curso">${S.cursos.map(c=>`<option value="${esc(c.id)}" ${S.rC==c.id?"selected":""}>${esc(c.nombre)}</option>`).join("")}</optgroup></select></label></div>`;
+ if (!S.rRaw) return head+'<p class="mut">Cargando…</p>';
+ const ents=viewEnts(S.rRaw,PV()).filter(e=>rIn(e.curso)).sort((a,b)=>(a.nombre||a.email).localeCompare(b.nombre||b.email)||ord(a.curso)-ord(b.curso));
+ const N=ents.length, profsR=uniq(ents.map(e=>e.email)).length, cursosR=uniq(ents.map(e=>e.curso)).length, tf=ents.reduce((a,e)=>a+nMarc(e,"f"),0), td=ents.reduce((a,e)=>a+nMarc(e,"d"),0);
+ const hecho=new Set(ents.map(e=>e.email+"|"+e.curso));
+ const pend = y!=ANIO() ? [] : (S.profes||[]).map(p=>({p, cs:uniq([...(p.cursos||[]),...(p.jefeDe||[])]).filter(id=>S.cursos.some(c=>c.id==id) && rIn(id) && !hecho.has(p.email+"|"+id)).sort((a,b)=>ord(a)-ord(b))})).filter(x=>x.cs.length);
+ const nPend=pend.reduce((a,x)=>a+x.cs.length,0);
+ return head+`<div class="kp">${[[N,N==1?"respuesta":"respuestas"],[profsR,profsR==1?"profesor":"profesores"],[cursosR,cursosR==1?"curso":"cursos"],[tf,"fortalezas marcadas"],[td,"debilidades marcadas"]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>
+ <h2 class="sec">Han respondido (${N})</h2>
+ ${N?ents.map(e=>{ const id=e._id, ab=S.rOpen==id; return `<div class="card" style="margin:0 0 8px"><div class="row" style="margin:0;align-items:center;justify-content:space-between"><div style="flex:1;min-width:200px"><b>${esc(e.nombre||e.email)}</b> <span class="mut">· ${esc(cnom(e.curso))}</span><br><small class="mut">${esc(e.email)} · última vez: ${fechaHora(e.updatedAt)}</small></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="badge" style="background:#1e7d3a">${nMarc(e,"f")} ${nMarc(e,"f")==1?"fortaleza":"fortalezas"}</span><span class="badge" style="background:#b3261e">${nMarc(e,"d")} ${nMarc(e,"d")==1?"debilidad":"debilidades"}</span><button class="btn ghost sm" data-ropen="${esc(id)}" aria-expanded="${ab}">${ab?"Ocultar respuesta":"Ver respuesta completa"}</button></div></div>
+  ${ab?`<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:6px">${respDetalle(e)}</div>`:""}</div>`; }).join(""):'<div class="card mut">Nadie ha respondido todavía con estos filtros.</div>'}
+ <h2 class="sec">Aún no responden (${nPend})</h2>
+ ${y!=ANIO()?'<p class="mut">La lista de pendientes solo se calcula para el año actual, porque depende de las asignaciones de cursos de este año.</p>':pend.length?`<div class="card">${pend.map(x=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(x.p.nombre||x.p.email)}</b>${x.p.invitado?' <small class="badge">✓ Invitado</small>':' <small class="mut">(no invitado)</small>'}<br><small class="mut">Falta: ${esc(x.cs.map(cname).join(", "))}</small></div>`).join("")}</div>`:'<div class="card mut">Todos los profesores asignados ya respondieron. 🎉</div>'}`;
+}
 /* ---------- papelera: copia de lo que se borra o se quita ---------- */
 const limpio = o => Array.isArray(o) ? o.map(limpio) : (o && o.constructor===Object) ? Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==undefined && k!="_id").map(([k,v])=>[k,limpio(v)])) : o;
 function papel(b, tipo, desc, docs){
@@ -1584,7 +1624,7 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-cdel"))) { const [ai,i]=v.split("|").map(Number), Ar=S.cfg[S.tab][ai], arr=S.entry.custom[S.tab][Ar.id];
   if (!await ask(`¿Quitar "${arr[i]}"?`,"Sí, quitar")) return; arr.splice(i,1); render(); return queueSave(); }
  if ((v=g("data-addbtn"))) return addCustom(+v);
- if ((v=g("data-sub"))) { if (S.sub=="asig" && v!="asig" && S.mxCh?.size && !await ask("Tiene asignaciones sin guardar. ¿Salir sin guardar?")) return; S.sub=v; LS.set("tc-sub",v); S.openP=null; S.pe=null; if (v=="papelera") S.pap=undefined; if (v=="asig") mxInit(); if (["check","textos","memb"].includes(v)) S.ce=clone(S.cfg); return render(); }
+ if ((v=g("data-sub"))) { if (S.sub=="asig" && v!="asig" && S.mxCh?.size && !await ask("Tiene asignaciones sin guardar. ¿Salir sin guardar?")) return; S.sub=v; LS.set("tc-sub",v); S.openP=null; S.pe=null; if (v=="papelera") S.pap=undefined; if (v=="resp") { S.rRaw=undefined; S.rOpen=null; } if (v=="asig") mxInit(); if (["check","textos","memb"].includes(v)) S.ce=clone(S.cfg); return render(); }
  if ((v=g("data-openp"))) { const p=S.profes.find(x=>x.email==v); S.openP=v; S.ed={nombre:p.nombre||"",email:p.email,cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp,asig:clone(p.asig||{}),utpCiclo:p.utpCiclo||""}; S.mailConf=null; render(); if (!ancho()) app.querySelector(".item.fold")?.scrollIntoView({block:"start"}); return; }
  if ((v=g("data-ec"))) { if ($("#eUtp")) S.ed.utp=$("#eUtp").checked; if ($("#eNom")) S.ed.nombre=$("#eNom").value; if ($("#eMail")) S.ed.email=$("#eMail").value; if ($("#eJefe")) S.ed.jefe=$("#eJefe").value;
   const a=S.ed.cursos, on=!a.includes(v); if(on) a.push(v); else a.splice(a.indexOf(v),1);
@@ -1606,6 +1646,7 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-pdfc"))) { const s2=pdfSel(); s2.has(v)?s2.delete(v):s2.add(v); S.pdfOpen=1; return render(); }
  if ((v=g("data-pdfm"))) { S.pdfModo=v; S.pdfOpen=1; return render(); }
  if ((v=g("data-pdfq"))) { const s2=pdfSel(); s2.clear(); if (v!="ninguno") S.cursos.forEach(c=>{ const x=cicloDe(c.id), k=x=="@media"?"media":"basica"; if (v=="todos"||v==k) s2.add(c.id); }); S.pdfOpen=1; return render(); }
+ if ((v=g("data-ropen"))) { S.rOpen = S.rOpen==v ? null : v; return render(); }
  if ((v=g("data-remdel"))) { if (!S.isSuper) return; const L=[...(S.cfg.remitentes||[])], r=L[+v]; if (!r || !await ask(`¿Quitar ${r.email} de la lista de correos para enviar?`,"Sí, quitar")) return; L.splice(+v,1); try { await setDoc(doc(db,"config","app"),{remitentes:L},{merge:true}); S.cfg.remitentes=L; if (S.invFrom==r.email) S.invFrom=null; render(); } catch(e){ toast("No se pudo guardar: "+e.code); } return; }
  if ((v=g("data-vc"))) { const sl=$("#vc"+v); return verComo(sl.value); }
  if ((v=g("data-alopen"))) { S.alOpen = S.alOpen==v ? null : v; S.alScroll=v; return render(); }
@@ -1747,6 +1788,8 @@ document.addEventListener("change", async e=>{
  if (t.id=="stSel") { S.stC=t.value; return render(); }
  if (t.id=="eUtp") { const l=$("#eUtpCL"); if (l) l.hidden=!t.checked; return; }
  if (t.id=="invC") { S.invC=t.value; return render(); }
+ if (t.id=="rSel") { S.rC=t.value; return render(); }
+ if (t.id=="ryr") { S.ry=+t.value; S.rRaw=undefined; return render(); }
  if (t.id=="invBase") { const v2=t.value; S.invBase=v2; S.invEd = v2=="mio" ? clone(plantMia()) : v2=="tipo" ? clone(plantTipo()) : null; return render(); }
  if (t.id=="invFrom") { S.invFrom=t.value; LS.set("tc-invfrom",t.value); return render(); }
  if (t.id=="invRe") { S.invRe=t.checked; app.querySelectorAll("[data-invgm]").forEach(b=>b.disabled=!t.checked); return; }
