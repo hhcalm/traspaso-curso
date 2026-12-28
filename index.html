@@ -89,7 +89,12 @@ main{padding-top:16px;padding-bottom:90px}
 label{display:block;font-weight:700;margin:10px 0}
 label input,label select,label textarea{margin-top:4px;font-weight:400}
 .sec{font-size:21px;margin:24px 0 10px}.sec.f{color:var(--main)}.sec.d{color:var(--acc)}
-.ag{margin-bottom:12px}.agt{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.ag{margin-bottom:12px}
+.stc{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}.stc:hover{color:var(--main)}
+#postit{position:fixed;z-index:60;width:min(260px,calc(100vw - 24px));max-height:min(320px,60vh);overflow:auto;background:#fff6b8;color:#3a3200;border-radius:4px 4px 14px 4px;box-shadow:0 10px 24px rgba(0,0,0,.28);padding:12px 14px 10px;font-size:14px;transform:rotate(-.6deg)}
+#postit b{display:block;padding-right:26px;margin-bottom:6px;font-size:14px}
+#postit ul{margin:0;padding-left:18px}#postit li{margin:4px 0}#postit .pc{font-weight:700}#postit .pp{display:block;line-height:1.35}#postit small{color:#6b5f10}
+#postit .px{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:#3a3200;font-size:20px;line-height:1;cursor:pointer}#postit .px:hover{background:rgba(0,0,0,.08)}.agt{display:flex;justify-content:space-between;gap:10px;font-weight:700}
 .bar{height:8px;border-radius:99px;background:var(--soft);margin:4px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--main)}
 .d .bar{background:var(--accsoft)}.d .bar i{background:var(--acc)}
 .nt{margin:8px 0 0;font-size:15px;white-space:pre-wrap}
@@ -351,6 +356,7 @@ function rolTxt(){
  if (S.prof && !r.length) r.push("Profesor"); return r.join(" · ");
 }
 async function go(v){
+ cerrarPostit();
  if (saveT) await saveEntry(); if (resT) await saveRes(); if (alT) await saveAlum();
  if (!S.preview) LS.set("tc-view", v);
  if (v=="jefe") return openJefe(); if (v=="admin") { await openAdmin(); return render(); }
@@ -447,6 +453,7 @@ function nav(){
 }
 
 function render(){
+ cerrarPostit();
  nav();
  const v = S.view;
  if (v=="load") app.innerHTML = `<p class="mut">Cargando…</p>`;
@@ -641,6 +648,19 @@ function evoHTML(t){
  <div style="overflow-x:auto"><table class="stack"><thead><tr><th>Elemento</th>${cols.map(c=>`<th>${esc(c.p.nombre)} <small class="mut">(${c.N})</small></th>`).join("")}<th>Cambio</th></tr></thead><tbody>
  ${list.map(k=>{const [ar,...tx]=k.split("|"), d=pct(last,k)-pct(cols[cols.length-2],k); return `<tr><td><b>${esc(tx.join("|"))}</b><br><small class="mut">${esc(ar)}</small></td>${cols.map(c=>`<td>${pct(c,k)}%</td>`).join("")}<td>${arrow(d)}</td></tr>`}).join("")}</tbody></table></div></div>`;
 }
+/* nota emergente (tipo pos-it) con los cursos de un elemento de Estadísticas; no cambia la vista */
+function cerrarPostit(){ document.getElementById("postit")?.remove(); }
+function abrirPostit(btn, r){
+ cerrarPostit(); if (!r) return;
+ const cs=[...r.c].sort((a,b)=>ord(a)-ord(b)), verN=S.isAdmin||isUTP(); /* los nombres de quienes marcaron solo los ven administración y UTP */
+ const d=document.createElement("div"); d.id="postit"; d.setAttribute("role","dialog");
+ d.innerHTML=`<button class="px" data-postx aria-label="Cerrar">×</button><b>${esc(r.txt)}</b><ul>${cs.map(c=>`<li><span class="pc">${esc(cname(c)||"Curso borrado")}</span>${verN?`<small class="pp">${uniq(r.cp?.[c]||[]).map(esc).join("<br>")}</small>`:` <small>(${r.cc?.[c]||1} ${(r.cc?.[c]||1)==1?"respuesta":"respuestas"})</small>`}</li>`).join("")}</ul>`;
+ document.body.appendChild(d);
+ const b=btn.getBoundingClientRect(), w=d.offsetWidth, h=d.offsetHeight;
+ let x=Math.min(Math.max(12,b.left), innerWidth-w-12), y=b.bottom+6; if (y+h>innerHeight-12) y=Math.max(12,b.top-h-6);
+ d.style.left=x+"px"; d.style.top=y+"px";
+}
+addEventListener("scroll", cerrarPostit, {passive:true}); addEventListener("resize", cerrarPostit);
 /* ciclos para estadísticas: básica 1° a 6°, media 7° básico a 4° medio */
 const CICLOS = [["@parv","Educación parvularia"],["@basica","Enseñanza básica (1° a 6° básico)"],["@media","Enseñanza media (7° básico a 4° medio)"]];
 function cicloDe(id){ const n=(cname(id)||"").toLowerCase(); if (/kinder|k[íi]nder|pre-?k|parvul/.test(n)) return "@parv";
@@ -651,14 +671,14 @@ function statsCalc(ents,t){
  const m=new Map();
  for (const Ar of S.cfg[t]) for (const x of Ar.items) m.set(Ar.id+"|"+x,{txt:x,area:Ar.nombre,n:0,c:new Set()});
  for (const e of ents) for (const Ar of S.cfg[t]) for (const x of uniq([...(e.sel?.[t]?.[Ar.id]||[]),...(e.custom?.[t]?.[Ar.id]||[])])) {
-  const k=Ar.id+"|"+x; if(!m.has(k)) m.set(k,{txt:x,area:Ar.nombre,n:0,c:new Set(),extra:1}); const r=m.get(k); r.n++; r.c.add(e.curso); }
+  const k=Ar.id+"|"+x; if(!m.has(k)) m.set(k,{txt:x,area:Ar.nombre,n:0,c:new Set(),extra:1}); const r=m.get(k); r.n++; r.c.add(e.curso); r.cc=r.cc||{}; r.cc[e.curso]=(r.cc[e.curso]||0)+1; r.cp=r.cp||{}; (r.cp[e.curso]=r.cp[e.curso]||[]).push(e.nombre||e.email); }
  return [...m.values()].sort((a,b)=>b.n-a.n||a.txt.localeCompare(b.txt));
 }
 function viewStats(){
  const all=S.isAdmin||isUTP(), opts=all?S.cursos:S.cursos.filter(c=>jefeDe().includes(c.id));
  const ents=(S.allEnts||[]).filter(e=>stIn(e.curso)), N=ents.length, t=S.stT;
  const cics=all?CICLOS.filter(([k])=>S.cursos.some(c=>cicloDe(c.id)==k)):[];
- const rows=statsCalc(ents,t), max=Math.max(1,...rows.map(r=>r.n));
+ const rows=statsCalc(ents,t); S.stRows=rows; const max=Math.max(1,...rows.map(r=>r.n));
  const areas=S.cfg[t].map(Ar=>({n:Ar.nombre,v:rows.filter(r=>r.area==Ar.nombre).reduce((a,r)=>a+r.n,0)})).sort((a,b)=>b.v-a.v), amax=Math.max(1,...areas.map(a=>a.v));
  const cursosR=uniq(ents.map(e=>e.curso)).length, profsR=uniq(ents.map(e=>e.email)).length;
  let h=`<h1 class="h">Estadísticas</h1>${all&&S.cfg.anios.length>1?yearSel("syr",S.sy):""}
@@ -669,7 +689,7 @@ function viewStats(){
  if (!N) return app.innerHTML=h+`<div class="card mut">Aún no hay respuestas${S.stC?(S.stC.startsWith("@")?" en este ciclo":" en este curso"):""} en ${multiPer()?"este periodo":"este año"}.</div>`+evo;
  h+=evo;
  h+=`<div class="cols ${t}"><div class="card"><h3>Ranking completo <small class="mut">${rows.length} elementos</small></h3><p class="mut" style="margin-top:-4px">Del más marcado al menos marcado. % = respuestas que lo marcaron.</p>
- ${rows.map((r,i)=>`<div class="ag" style="${r.n?"":"opacity:.55"}"><div class="agt"><span><span class="mut">${i+1}.</span> ${esc(r.txt)}${r.extra?' <small class="mut">(agregado por profesor)</small>':""}</span><span style="white-space:nowrap">${r.n} · ${Math.round(r.n/N*100)}%</span></div><div class="bar"><i style="width:${r.n/max*100}%"></i></div><small class="mut">${esc(r.area)}${!(S.stC&&!S.stC.startsWith("@"))&&r.c.size?` · ${r.c.size} ${r.c.size==1?"curso":"cursos"}`:""}</small></div>`).join("")}</div>
+ ${rows.map((r,i)=>`<div class="ag" style="${r.n?"":"opacity:.55"}"><div class="agt"><span><span class="mut">${i+1}.</span> ${esc(r.txt)}${r.extra?' <small class="mut">(agregado por profesor)</small>':""}</span><span style="white-space:nowrap">${r.n} · ${Math.round(r.n/N*100)}%</span></div><div class="bar"><i style="width:${r.n/max*100}%"></i></div><small class="mut">${esc(r.area)}${!(S.stC&&!S.stC.startsWith("@"))&&r.c.size?` · <button class="stc" data-stcur="${i}" title="Ver qué cursos">${r.c.size} ${r.c.size==1?"curso":"cursos"}</button>`:""}</small></div>`).join("")}</div>
  <div><div class="card"><h3>Por área</h3>${areas.map(a=>`<div class="ag"><div class="agt"><span>${esc(a.n)}</span><span>${a.v}</span></div><div class="bar"><i style="width:${a.v/amax*100}%"></i></div></div>`).join("")}</div>
  <div class="card"><h3>Lo más y lo menos marcado</h3><p class="mut" style="margin:0 0 4px"><b>Más:</b> ${esc(rows.filter(r=>r.n).slice(0,3).map(r=>r.txt).join(" · ")||"—")}</p><p class="mut" style="margin:0"><b>Menos:</b> ${esc(rows.slice(-3).reverse().map(r=>r.txt).join(" · "))}</p></div>`;
  if (!S.stC && all) {
@@ -1638,6 +1658,9 @@ document.addEventListener("mousedown", e=>{ if (e.target.closest?.("[data-fmt]")
 document.addEventListener("click", async e=>{
  const g = a => e.target.closest(`[${a}]`)?.getAttribute(a);
  let v;
+ if ((v=g("data-stcur"))!=null) { const o=document.getElementById("postit"); if (o && o.dataset.i==v) return cerrarPostit(); abrirPostit(e.target.closest("[data-stcur]"), S.stRows?.[+v]); const n=document.getElementById("postit"); if (n) n.dataset.i=v; return; }
+ if (g("data-postx")!=null) return cerrarPostit();
+ if (document.getElementById("postit") && !e.target.closest("#postit")) cerrarPostit();
  if ((v=g("data-tm"))) { LS.set("tc-theme",v); applyTheme(v); return nav(); }
  if (g("data-act")=="menu") { S.menu=!S.menu; return nav(); }
  if (S.menu && !e.target.closest(".menu")) { S.menu=false; nav(); }
@@ -1851,6 +1874,7 @@ document.addEventListener("change", async e=>{
 
 document.addEventListener("keydown", e=>{ if (e.key=="Enter" && e.target.dataset.addin!==undefined) { e.preventDefault(); addCustom(+e.target.dataset.addin); } });
 document.addEventListener("keydown", e=>{ if (e.key=="Escape" && S.menu) { S.menu=false; nav(); } });
+document.addEventListener("keydown", e=>{ if (e.key=="Escape") cerrarPostit(); });
 addEventListener("pagehide", ()=>{ if (saveT) saveEntry(); if (resT) saveRes(); });
 document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState=="hidden") { if (saveT) saveEntry(); if (resT) saveRes(); } });
 </script>
