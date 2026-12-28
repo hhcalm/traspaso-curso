@@ -308,7 +308,7 @@ function tabs(){
  if (S.prof && misCursos().length) it.push(["home","Mis cursos"]);
  if (S.prof && jefeDe().length) it.push(["jefe","Jefatura"]);
  if (isUTP()) it.push(["utp","Cursos"],["jefs","Jefaturas"],["utptx","Secciones"]);
- if (isUTP() && !S.isAdmin) it.push(["inv","Invitaciones"]);
+ if (isUTP() && !S.isAdmin) it.push(["inv","Invitaciones"],["vercomo","Ver como"]);
  if (canStats()) it.push(["stats","Estadísticas"]);
  if (S.isAdmin || isUTP() || (S.prof && jefeDe().length)) it.push(["hist","Historial"]);
  if (S.isAdmin) it.push(["admin","Administración"]);
@@ -326,6 +326,7 @@ async function go(v){
  if (v=="stats") return openStats();
  if (v=="jefs") return openJefs();
  if (v=="inv") return openInv();
+ if (v=="vercomo") return openInv("vercomo");
  if (v=="utptx") { S.ce=clone(S.cfg); S.view="utptx"; return render(); } if (v=="hist") { S.view="hist"; return render(); } if (v=="utp") { S.view="utp"; S.ucur=null; return render(); }
  S.view=v; render();
 }
@@ -431,6 +432,7 @@ function render(){
  else if (v=="utptx") viewUtpTx();
  else if (v=="alum") viewAlum();
  else if (v=="inv") viewInv();
+ else if (v=="vercomo") app.innerHTML = `<h1 class="h">Ver como</h1>` + verComoHTML();
  if (S.preview) app.insertAdjacentHTML("afterbegin", `<div class="pvbar" role="status"><span>👁 <b>Vista previa:</b> está viendo la plataforma como <b>${esc(S.preview.nombre)}</b> (${esc(S.preview.perfil)}). Los cambios no se guardan.</span><button class="btn sm" data-act="pvExit">Salir de la vista previa</button></div>`);
 }
 
@@ -716,8 +718,8 @@ async function saveJm(){
 }
 
 /* ---------- invitaciones (correo de bienvenida a varios) ---------- */
-async function openInv(){
- S.view="inv"; app.innerHTML=`<p class="mut">Cargando…</p>`;
+async function openInv(vw="inv"){
+ S.view=vw; app.innerHTML=`<p class="mut">Cargando…</p>`;
  try { const p=await getDocs(collection(db,"profesores")); S.profes=p.docs.map(d=>({email:d.id,cursos:[],jefeDe:[],...d.data()})).sort((x,y)=>(x.nombre||x.email).localeCompare(y.nombre||y.email)); }
  catch(e){ S.profes=[]; toast("No se pudo cargar la lista de profesores"); }
  render();
@@ -754,14 +756,14 @@ async function invAuto(){
 /* ---------- ver como (vista previa de perfiles) ---------- */
 const perfilDe = p => p.utp ? "Jefe UTP" : (p.jefeDe||[]).length ? "Profesor jefe de "+p.jefeDe.map(cname).join(", ") : "Profesor sin jefatura";
 function verComoHTML(){
- const P=S.profes||[], grupos=[["Profesor sin jefatura",P.filter(p=>!p.utp && !(p.jefeDe||[]).length),"Ve sus cursos y escribe solo lo suyo."],["Profesor jefe",P.filter(p=>!p.utp && (p.jefeDe||[]).length),"Además ve la Jefatura de su curso, el informe, alumnos, estadísticas e historial."],["Jefe UTP",P.filter(p=>p.utp),"Ve todos los cursos, jefaturas, secciones, estadísticas e historial."]];
+ const P=S.profes||[], todos=[["Profesor sin jefatura",P.filter(p=>!p.utp && !(p.jefeDe||[]).length),"Ve sus cursos y escribe solo lo suyo."],["Profesor jefe",P.filter(p=>!p.utp && (p.jefeDe||[]).length),"Además ve la Jefatura de su curso, el informe, alumnos, estadísticas e historial."],["Jefe UTP",P.filter(p=>p.utp),"Ve todos los cursos, jefaturas, secciones, estadísticas e historial."]], grupos = S.isAdmin ? todos : todos.slice(0,2);
  return `<p class="mut" style="margin-top:0">Vea la plataforma exactamente como la ve otra persona, sin cerrar su sesión. Es solo para mirar: nada de lo que toque se guarda. Arriba aparecerá un aviso amarillo para volver.</p>
  ${grupos.map(([t,L,d],i)=>`<div class="card"><h3 style="margin-top:0">${t} <small class="mut">(${L.length})</small></h3><p class="mut" style="margin-top:0">${d}</p>
  ${L.length?`<div class="row" style="margin:0"><select id="vc${i}" aria-label="Elegir persona">${L.map(p=>`<option value="${esc(p.email)}">${esc(p.nombre||p.email)}</option>`).join("")}</select><button class="btn" data-vc="${i}">Ver como esta persona</button></div>`:`<p class="mut" style="margin:0">No hay profesores con este perfil.</p>`}</div>`).join("")}`;
 }
 function verComo(email){
  const p=(S.profes||[]).find(x=>x.email==email); if(!p) return;
- S.real={email:S.email,isAdmin:S.isAdmin,isSuper:S.isSuper,prof:S.prof,sub:S.sub,profes:S.profes};
+ S.real={email:S.email,isAdmin:S.isAdmin,isSuper:S.isSuper,prof:S.prof,sub:S.sub,profes:S.profes,view:S.view};
  S.preview={nombre:p.nombre||p.email, perfil:perfilDe(p)};
  Object.assign(S,{email:p.email, prof:clone(p), isAdmin:false, isSuper:false, res:{}, alc:{}, jcur:null, ucur:null, hcur:null, entry:null, entryRaw:null, at:null, alOpen:null});
  scrollTo(0,0); const first=tabs()[0]?.[0]; return go(first||"home");
@@ -769,7 +771,7 @@ function verComo(email){
 function salirVerComo(){
  const r=S.real; if(!r) return;
  Object.assign(S,{email:r.email,isAdmin:r.isAdmin,isSuper:r.isSuper,prof:r.prof,sub:"vercomo",profes:r.profes,preview:null,real:null,res:{},alc:{},jcur:null,ucur:null,hcur:null,entry:null,entryRaw:null});
- scrollTo(0,0); return go("admin");
+ scrollTo(0,0); return r.view=="vercomo" ? (S.view="vercomo", render()) : go("admin");
 }
 
 /* ---------- alumnos: disciplina y rendimiento ---------- */
