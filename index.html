@@ -206,7 +206,7 @@ table.stack th,table.stack td{text-align:left;padding:7px 6px;border-bottom:1px 
 <main id="app" class="wrap"><p class="mut">Cargando…</p></main>
 <div id="toast" role="status"></div>
 <div id="print"></div>
-<dialog id="dlg"><h3 id="dlgT" class="dlgT">⚠️ Atención</h3><p id="dlgMsg" style="margin-top:0;white-space:pre-line"></p><div class="row"><button class="btn red" id="dlgOk">Sí</button><button class="btn ghost" id="dlgNo">Cancelar</button></div></dialog>
+<dialog id="dlg"><h3 id="dlgT" class="dlgT">⚠️ Atención</h3><p id="dlgMsg" style="margin-top:0;white-space:pre-line"></p><div class="row"><button class="btn red" id="dlgOk">Sí</button><button class="btn" id="dlgAlt" hidden></button><button class="btn ghost" id="dlgNo">Cancelar</button></div></dialog>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -284,7 +284,9 @@ const S = {view: "load", tab: "f", sub: "prof", cursos: [], profes: [], admins: 
 let auth, db, saveT = null;
 
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2800)}
-function ask(m,ok="Sí, borrar",tit="⚠️ Atención"){return new Promise(r=>{$("#dlgMsg").textContent=m;$("#dlgOk").textContent=ok;$("#dlgT").textContent=tit;const d=$("#dlg");d.showModal();$("#dlgOk").onclick=()=>{d.close();r(true)};$("#dlgNo").onclick=()=>{d.close();r(false)}})}
+function ask(m,ok="Sí, borrar",tit="⚠️ Atención"){return new Promise(r=>{$("#dlgMsg").textContent=m;$("#dlgOk").textContent=ok;$("#dlgT").textContent=tit;$("#dlgAlt").hidden=true;const d=$("#dlg");d.showModal();$("#dlgOk").onclick=()=>{d.close();r(true)};$("#dlgNo").onclick=()=>{d.close();r(false)}})}
+/* diálogo con dos opciones + cancelar: devuelve "a", "b" o null */
+function elegir(m,a,bLbl,tit){return new Promise(r=>{$("#dlgMsg").textContent=m;$("#dlgT").textContent=tit;const ok=$("#dlgOk"),alt=$("#dlgAlt"),d=$("#dlg");ok.textContent=a;alt.textContent=bLbl;alt.hidden=false;d.showModal();ok.onclick=()=>{d.close();alt.hidden=true;r("a")};alt.onclick=()=>{d.close();alt.hidden=true;r("b")};$("#dlgNo").onclick=()=>{d.close();alt.hidden=true;r(null)}})}
 const slug = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || rid();
 const cname = id => S.cursos.find(c=>c.id==id)?.nombre || "(curso eliminado)";
 const jefeDe = () => S.prof?.jefeDe || [];
@@ -1341,7 +1343,13 @@ async function saveProf(){
   if (em && em!=p.email) {
    if (!em.endsWith("@"+DOMINIO) || !/^[^@\s]+@[^@\s]+$/.test(em)) return toast("Escriba un correo @"+DOMINIO);
    if (S.profes.some(x=>x.email==em)) return toast("Ese correo ya está registrado");
-   if (!await ask(`Va a cambiar el correo de ${p.nombre||p.email}:\n\n${p.email}\n→ ${em}\n\nDesde ahora deberá ingresar con el correo nuevo. Lo que haya escrito con el correo anterior no se traspasa.`,"Sí, cambiar","Cambiar correo")) return;
+   S.mailOp=null;
+   const msg0=`Va a cambiar el correo de ${p.nombre||p.email}:\n\n${p.email}\n→ ${em}\n\nDesde ahora deberá ingresar con el correo nuevo.`;
+   let viejos=[]; try { const [q1,q2]=await Promise.all([getDocs(query(collection(db,"entradas"),where("email","==",p.email))), getDocs(query(collection(db,"resenas"),where("email","==",p.email)))]);
+    viejos=[...q1.docs.map(d=>({col:"entradas",id:d.id,data:d.data()})), ...q2.docs.map(d=>({col:"resenas",id:d.id,data:d.data()}))]; } catch(e){}
+   if (!viejos.length) { if (!await ask(msg0,"Sí, cambiar","Cambiar correo")) return; }
+   else if (!S.isSuper) { if (!await ask(msg0+`\n\nCon el correo anterior hay ${viejos.length} ${viejos.length==1?"respuesta guardada":"respuestas guardadas"}. Solo el administrador principal puede traspasarlas al correo nuevo o borrarlas; por ahora quedarán con el correo anterior.`,"Sí, cambiar","Cambiar correo")) return; }
+   else { const op=await elegir(msg0+`\n\nCon el correo anterior hay ${viejos.length} ${viejos.length==1?"respuesta guardada":"respuestas guardadas"}. ¿Qué quiere hacer con ${viejos.length==1?"ella":"ellas"}?\n\n• Traspasar: pasan al correo nuevo, tal cual.\n• Empezar de cero: se borran (queda una copia en la Papelera).`,"Traspasar al correo nuevo","Empezar de cero","Cambiar correo"); if (!op) return; S.mailOp={op,viejos}; }
    cambioMail = p.email; } }
  if (!esNuevo) { const qc=(p.cursos||[]).filter(id=>!S.ed.cursos.includes(id)).map(cname), qj=(p.jefeDe||[]).filter(id=>id!=jefe).map(cname), parts=[]; if(qc.length) parts.push("Cursos: "+qc.join(", ")); if(qj.length) parts.push("Jefatura de "+qj.join(", ")); if(p.utp && !$("#eUtp")?.checked) parts.push("Perfil Jefe UTP");
   quitoAlgo = parts.join("; ");
@@ -1352,6 +1360,10 @@ async function saveProf(){
  if (cambioMail) { b.delete(doc(db,"profesores",cambioMail)); p.email=($("#eMail").value||"").trim().toLowerCase(); }
  b.set(doc(db,"profesores",p.email), p); syncCursos(b);
  try { await b.commit(); S.openP=null; toast(esNuevo?"Guardado ✓ · envíele la invitación desde Invitaciones":"Guardado ✓"); render(); } catch(e){ if (cambioMail) p.email=cambioMail; return toast("Error al guardar: "+e.code); }
+ if (cambioMail && S.mailOp) { const {op,viejos}=S.mailOp; S.mailOp=null; const nuevo=p.email, rx=new RegExp("__"+cambioMail.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"$");
+  try { if (op=="a") { await commitChunks(viejos.map(d=>b2=>{ b2.set(doc(db,d.col,d.id.replace(rx,"__"+nuevo)),{...d.data,email:nuevo}); b2.delete(doc(db,d.col,d.id)); })); toast(`Correo cambiado ✓ · se traspasaron ${viejos.length} ${viejos.length==1?"respuesta":"respuestas"}`); }
+   else { const bp=writeBatch(db); papel(bp,"respuestas",`Borró lo escrito con el correo anterior de ${p.nombre||nuevo} (${cambioMail}) al cambiar su correo`,viejos); await bp.commit(); await commitChunks(viejos.map(d=>b2=>b2.delete(doc(db,d.col,d.id)))); toast("Correo cambiado ✓ · empieza de cero (copia en la Papelera)"); } }
+  catch(e){ toast("El correo cambió, pero no se pudieron mover las respuestas: "+e.code); } }
  if (cambioMail && MAIL_ON) { const n=await avisar([p.email]); toast(n?"Correo cambiado ✓ · se envió la invitación al nuevo correo":"Correo cambiado ✓ (no se pudo enviar la invitación)"); }
 if (esNuevo && MAIL_ON) { toast("Enviando correo de bienvenida…"); const n=await avisar([p.email]); toast(n?"Guardado ✓ · correo de bienvenida enviado":"Guardado ✓ (no se pudo enviar el correo de bienvenida)"); }
 }
