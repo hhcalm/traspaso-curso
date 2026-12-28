@@ -595,7 +595,7 @@ async function openStats(){
 }
 function evoHTML(t){
  if (!multiPer()) return "";
- const raw=(S.allRaw||[]).filter(e=>S.stC?e.curso==S.stC:true);
+ const raw=(S.allRaw||[]).filter(e=>stIn(e.curso));
  const cols=S.cfg.periodos.map(p=>{ const es=viewEnts(raw,p.id); const m=new Map(statsCalc(es,t).map(r=>[r.area+"|"+r.txt,r.n])); return {p,N:es.length,m}; }).filter(c=>c.N);
  if (cols.length<2) return `<div class="card"><h3>Evolución por periodo</h3><p class="mut" style="margin:0">Cuando haya respuestas en al menos dos periodos, aquí verá cómo cambió cada elemento.</p></div>`;
  const keys=new Map(); for (const c of cols) for (const [k,n] of c.m) if (n) keys.set(k,1);
@@ -606,6 +606,12 @@ function evoHTML(t){
  <div style="overflow-x:auto"><table class="stack"><thead><tr><th>Elemento</th>${cols.map(c=>`<th>${esc(c.p.nombre)} <small class="mut">(${c.N})</small></th>`).join("")}<th>Cambio</th></tr></thead><tbody>
  ${list.map(k=>{const [ar,...tx]=k.split("|"), d=pct(last,k)-pct(cols[cols.length-2],k); return `<tr><td><b>${esc(tx.join("|"))}</b><br><small class="mut">${esc(ar)}</small></td>${cols.map(c=>`<td>${pct(c,k)}%</td>`).join("")}<td>${arrow(d)}</td></tr>`}).join("")}</tbody></table></div></div>`;
 }
+/* ciclos para estadísticas: básica 1° a 6°, media 7° básico a 4° medio */
+const CICLOS = [["@parv","Educación parvularia"],["@basica","Enseñanza básica (1° a 6° básico)"],["@media","Enseñanza media (7° básico a 4° medio)"]];
+function cicloDe(id){ const n=(cname(id)||"").toLowerCase(); if (/kinder|k[íi]nder|pre-?k|parvul/.test(n)) return "@parv";
+ if (/medio/.test(n)) return "@media"; const m=n.match(/(\d+)/); if (m) return +m[1]<=6 ? "@basica" : "@media"; return ""; }
+const stIn = cid => !S.stC ? true : S.stC.startsWith("@") ? cicloDe(cid)==S.stC : cid==S.stC;
+const stNom = () => !S.stC ? "" : S.stC.startsWith("@") ? (CICLOS.find(c=>c[0]==S.stC)||["",""])[1] : cname(S.stC);
 function statsCalc(ents,t){
  const m=new Map();
  for (const Ar of S.cfg[t]) for (const x of Ar.items) m.set(Ar.id+"|"+x,{txt:x,area:Ar.nombre,n:0,c:new Set()});
@@ -615,19 +621,20 @@ function statsCalc(ents,t){
 }
 function viewStats(){
  const all=S.isAdmin||isUTP(), opts=all?S.cursos:S.cursos.filter(c=>jefeDe().includes(c.id));
- const ents=(S.allEnts||[]).filter(e=>S.stC?e.curso==S.stC:true), N=ents.length, t=S.stT;
+ const ents=(S.allEnts||[]).filter(e=>stIn(e.curso)), N=ents.length, t=S.stT;
+ const cics=all?CICLOS.filter(([k])=>S.cursos.some(c=>cicloDe(c.id)==k)):[];
  const rows=statsCalc(ents,t), max=Math.max(1,...rows.map(r=>r.n));
  const areas=S.cfg[t].map(Ar=>({n:Ar.nombre,v:rows.filter(r=>r.area==Ar.nombre).reduce((a,r)=>a+r.n,0)})).sort((a,b)=>b.v-a.v), amax=Math.max(1,...areas.map(a=>a.v));
  const cursosR=uniq(ents.map(e=>e.curso)).length, profsR=uniq(ents.map(e=>e.email)).length;
  let h=`<h1 class="h">Estadísticas</h1>${all&&S.cfg.anios.length>1?yearSel("syr",S.sy):""}
- ${perSel()}<label>Curso<select id="stSel">${all?`<option value="">Todos los cursos</option>`:""}${opts.map(c=>`<option value="${esc(c.id)}" ${c.id==S.stC?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
- <div class="kp">${[[N,"respuestas"],[profsR,"profesores"],[cursosR,cursosR==1?"curso":"cursos"]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>
+ ${perSel()}<label>${all?"Curso o ciclo":"Curso"}<select id="stSel">${all?`<option value="">Todos los cursos</option>`:""}${cics.length?`<optgroup label="Por ciclo">${cics.map(([k,l])=>`<option value="${k}" ${k==S.stC?"selected":""}>${esc(l)}</option>`).join("")}</optgroup><optgroup label="Por curso">`:""}${opts.map(c=>`<option value="${esc(c.id)}" ${c.id==S.stC?"selected":""}>${esc(c.nombre)}</option>`).join("")}${cics.length?"</optgroup>":""}</select></label>
+ <div class="kp">${[[N,N==1?"respuesta":"respuestas"],[profsR,profsR==1?"profesor":"profesores"],[cursosR,cursosR==1?"curso":"cursos"]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>
  <div class="tabs">${[["f","Fortalezas"],["d","Debilidades"]].map(([k,l])=>`<button data-stt="${k}" class="${k}" aria-selected="${t==k}">${l}</button>`).join("")}</div>`;
  const evo = evoHTML(t);
- if (!N) return app.innerHTML=h+`<div class="card mut">Aún no hay respuestas${S.stC?" en este curso":""} en ${multiPer()?"este periodo":"este año"}.</div>`+evo;
+ if (!N) return app.innerHTML=h+`<div class="card mut">Aún no hay respuestas${S.stC?(S.stC.startsWith("@")?" en este ciclo":" en este curso"):""} en ${multiPer()?"este periodo":"este año"}.</div>`+evo;
  h+=evo;
  h+=`<div class="cols ${t}"><div class="card"><h3>Ranking completo <small class="mut">${rows.length} elementos</small></h3><p class="mut" style="margin-top:-4px">Del más marcado al menos marcado. % = respuestas que lo marcaron.</p>
- ${rows.map((r,i)=>`<div class="ag" style="${r.n?"":"opacity:.55"}"><div class="agt"><span><span class="mut">${i+1}.</span> ${esc(r.txt)}${r.extra?' <small class="mut">(agregado por profesor)</small>':""}</span><span style="white-space:nowrap">${r.n} · ${Math.round(r.n/N*100)}%</span></div><div class="bar"><i style="width:${r.n/max*100}%"></i></div><small class="mut">${esc(r.area)}${!S.stC&&r.c.size?` · ${r.c.size} ${r.c.size==1?"curso":"cursos"}`:""}</small></div>`).join("")}</div>
+ ${rows.map((r,i)=>`<div class="ag" style="${r.n?"":"opacity:.55"}"><div class="agt"><span><span class="mut">${i+1}.</span> ${esc(r.txt)}${r.extra?' <small class="mut">(agregado por profesor)</small>':""}</span><span style="white-space:nowrap">${r.n} · ${Math.round(r.n/N*100)}%</span></div><div class="bar"><i style="width:${r.n/max*100}%"></i></div><small class="mut">${esc(r.area)}${!(S.stC&&!S.stC.startsWith("@"))&&r.c.size?` · ${r.c.size} ${r.c.size==1?"curso":"cursos"}`:""}</small></div>`).join("")}</div>
  <div><div class="card"><h3>Por área</h3>${areas.map(a=>`<div class="ag"><div class="agt"><span>${esc(a.n)}</span><span>${a.v}</span></div><div class="bar"><i style="width:${a.v/amax*100}%"></i></div></div>`).join("")}</div>
  <div class="card"><h3>Lo más y lo menos marcado</h3><p class="mut" style="margin:0 0 4px"><b>Más:</b> ${esc(rows.filter(r=>r.n).slice(0,3).map(r=>r.txt).join(" · ")||"—")}</p><p class="mut" style="margin:0"><b>Menos:</b> ${esc(rows.slice(-3).reverse().map(r=>r.txt).join(" · "))}</p></div>`;
  if (!S.stC && all) {
