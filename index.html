@@ -779,7 +779,9 @@ function invGrupos(L){ const G=[]; let g=[], n=0; for (const e of L) { if (n+e.l
 /* ciclo de cada profesor para las invitaciones (solo decide quién lo invita; no limita lo que ve) */
 const cicloInv = id => { const c=cicloDe(id); return c=="@media" ? "media" : (c=="@basica"||c=="@parv") ? "basica" : ""; };
 const ciclosProf = p => uniq([...(p.cursos||[]), ...(p.jefeDe||[])].map(cicloInv).filter(Boolean));
-const utpCiclo = p => !p?.utp ? "" : (p.utpCiclo || (/\.calm@/.test(p.email||"") ? "media" : /\.calb@/.test(p.email||"") ? "basica" : ""));
+/* ciclo que invita cada UTP: "basica", "media" o "todos"; si no se ha elegido, se deduce del correo (.calm media, .calb básica) */
+const utpCicloSel = p => p?.utpCiclo || (/\.calm@/.test(p?.email||"") ? "media" : /\.calb@/.test(p?.email||"") ? "basica" : "todos");
+const utpCiclo = p => { if (!p?.utp) return ""; const c=utpCicloSel(p); return c=="todos" ? "" : c; };
 const CIC_TXT = {basica:"Enseñanza básica (Pre-kínder a 6° básico)", media:"Enseñanza media (7° básico a 4° medio)"};
 const miCicloInv = () => S.isAdmin ? "" : utpCiclo(S.prof);
 const invPuede = p => { const c=miCicloInv(); if (!c) return true; const cs=ciclosProf(p); return !cs.length || cs.includes(c); };
@@ -1008,7 +1010,7 @@ function profEditor(p){
  return `<div class="card"><button class="item fold" data-act="closeP" aria-expanded="true"><span>${p.nuevo?"Nuevo profesor":esc(p.nombre||p.email)}${p.nuevo?"":`<small>${esc(p.email)}</small>`}</span><span aria-hidden="true">▴</span></button><label>Nombre<input id="eNom" value="${esc(ed.nombre)}"></label><label>Correo institucional<input id="eMail" type="email" inputmode="email" autocomplete="off" placeholder="nombreapellido.cal@${DOMINIO}" value="${esc(ed.email||"")}"></label>${p.nuevo?"":`<p class="mut" style="margin:-4px 0 0">Si el correo quedó mal escrito, corríjalo aquí y toque Guardar.</p>`}
  <label>Profesor jefe de<select id="eJefe"><option value="">Ninguno</option>${S.cursos.map(c=>{const o=jefeDeOtro(c.id);return `<option value="${esc(c.id)}" ${ed.jefe==c.id?"selected":""}>${esc(c.nombre)}${o?" (ahora: "+esc(o.nombre||o.email)+")":""}</option>`}).join("")}</select></label>
  <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="eUtp" ${ed.utp?"checked":""} style="width:22px;height:22px;accent-color:var(--main)"> Jefe UTP <span class="mut" style="font-weight:400">(ve todos los cursos)</span></label>
- ${`<label id="eUtpCL" ${ed.utp?"":"hidden"}>Invita a los profesores de<select id="eUtpC"><option value="">Todos los ciclos</option>${Object.entries(CIC_TXT).map(([k,l])=>`<option value="${k}" ${utpCiclo({...p,utp:1,utpCiclo:ed.utpCiclo})==k?"selected":""}>${l}</option>`).join("")}</select></label>`}
+ ${`<label id="eUtpCL" ${ed.utp?"":"hidden"}>Invita a los profesores de<select id="eUtpC">${[["todos","Todos los ciclos"],...Object.entries(CIC_TXT)].map(([k,l])=>`<option value="${k}" ${utpCicloSel({...p,utpCiclo:ed.utpCiclo})==k?"selected":""}>${l}</option>`).join("")}</select></label>`}
  <b>Cursos donde hace clases</b><p class="mut" style="margin:2px 0 8px">Toque para marcar o desmarcar.</p>
  <div class="chips">${S.cursos.map(c=>chip(ed.cursos.includes(c.id),c.nombre,`data-ec="${esc(c.id)}"`)).join("") || '<span class="mut">Primero crea los cursos.</span>'}</div>
  <div id="eAsig">${edAsigHTML()}</div>
