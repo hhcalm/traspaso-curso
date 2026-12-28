@@ -1375,7 +1375,7 @@ async function delCurso(id){
  const b = writeBatch(db), c0 = S.cursos.find(c=>c.id==id)||{};
  papel(b,"curso",`Borró el curso ${cname(id)}`,[{col:"cursos",id,data:{nombre:c0.nombre,orden:c0.orden??999,profes:c0.profes||[],jefe:c0.jefe||null,hist:c0.hist||{}}}, ...S.profes.filter(p=>p.cursos.includes(id)||p.jefeDe.includes(id)).map(profDoc)]);
  b.delete(doc(db,"cursos",id)); S.cursos = S.cursos.filter(c=>c.id!=id);
- for (const p of S.profes) if (p.cursos.includes(id)||p.jefeDe.includes(id)) { p.cursos=p.cursos.filter(x=>x!=id); p.jefeDe=p.jefeDe.filter(x=>x!=id); b.set(doc(db,"profesores",p.email),p); }
+ for (const p of S.profes) if (p.cursos.includes(id)||p.jefeDe.includes(id)||p.asig?.[id]) { p.cursos=p.cursos.filter(x=>x!=id); p.jefeDe=p.jefeDe.filter(x=>x!=id); if (p.asig) delete p.asig[id]; b.set(doc(db,"profesores",p.email),p); }
  syncHist(b);
  try { await b.commit(); toast("Curso borrado"); render(); } catch(e){ toast("Error: "+e.code); }
 }
