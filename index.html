@@ -465,7 +465,9 @@ async function openCurso(id){
 function viewEdit(){
  const E = S.entry, t = S.tab, ro = !perAbierto(E.per);
  let body;
- if (t=="n") body = textosPara(S.cur).map(T=>`<div class="card"><label for="tx-${esc(T.id)}">${esc(T.titulo)}<textarea id="tx-${esc(T.id)}" data-tx="${esc(T.id)}" placeholder="${esc(T.ayuda||"")}">${esc(E.txt[T.id]||"")}</textarea></label></div>`).join("") || '<p class="mut">No hay secciones de texto.</p>';
+ const esJ = jefeDe().includes(S.cur);
+ if (t=="a" && esJ) body = S.acur==S.cur && S.al ? viewAlum(1) : '<p class="mut">Cargando…</p>';
+ else if (t=="n") body = textosPara(S.cur).map(T=>`<div class="card"><label for="tx-${esc(T.id)}">${esc(T.titulo)}<textarea id="tx-${esc(T.id)}" data-tx="${esc(T.id)}" placeholder="${esc(T.ayuda||"")}">${esc(E.txt[T.id]||"")}</textarea></label></div>`).join("") || '<p class="mut">No hay secciones de texto.</p>';
  else body = S.cfg[t].map((Ar,ai)=>{
   const sel = E.sel[t][Ar.id]||[], cus = E.custom[t][Ar.id]||[], n = sel.filter(x=>Ar.items.includes(x)).length + cus.length;
   return `<div class="card ${t}"><h2>${esc(Ar.nombre)}<small data-cnt="${ai}">${n?n+" marcadas":""}</small></h2>
@@ -474,7 +476,7 @@ function viewEdit(){
   <textarea class="note" placeholder="Comentario (opcional)" data-note="${ai}" aria-label="Comentario">${esc(E.notes[t][Ar.id]||"")}</textarea></div>`}).join("");
  app.innerHTML = `<button class="lnk back" data-nav="home">‹ Mis cursos</button><h1 class="h">${esc(cname(S.cur))}</h1>${multiPer()&&abiertos().length>1?`<label>Periodo<select id="epSel">${abiertos().map(p=>`<option value="${esc(p.id)}" ${p.id==EP()?"selected":""}>${esc(p.nombre)}</option>`).join("")}</select></label>`:multiPer()?`<p style="margin:0"><span class="badge">${esc(pname(EP()))}</span></p>`:""}
  ${ro?`<div class="card" style="background:var(--soft)"><b>🔒 ${abiertos().length?"Periodo cerrado":"Periodos cerrados"}</b><p class="mut" style="margin:4px 0 0">Puede ver lo que marcó, pero no cambiarlo. El administrador abre los periodos para escribir.</p></div>`:`<p class="mut" id="st">Se guarda automáticamente</p>${copyPrevHTML()}`}
- <div class="tabs">${[["f","Fortalezas"],["d","Debilidades"],["n","Notas"]].map(([k,l])=>`<button data-tab="${k}" class="${k}" aria-selected="${t==k}">${l}</button>`).join("")}</div><fieldset class="cols" style="border:0;padding:0;margin:0;min-width:0" ${ro?"disabled":""}>${body}</fieldset>`;
+ <div class="tabs">${[["f","Fortalezas"],["d","Debilidades"],["n","Notas"],...(esJ?[["a","Alumnos"]]:[])].map(([k,l])=>`<button data-tab="${k}" class="${k=="a"?"":k}" aria-selected="${t==k}">${l}</button>`).join("")}</div>${t=="a"&&esJ?`<div>${body}</div>`:`<fieldset class="cols" style="border:0;padding:0;margin:0;min-width:0" ${ro?"disabled":""}>${body}</fieldset>`}`;
 }
 
 function prevPer(){ const ps=S.cfg.periodos, i=ps.findIndex(p=>p.id==EP()); for (let j=i-1;j>=0;j--) if (S.entryRaw && perData(S.entryRaw,ps[j].id)) return ps[j]; return null; }
@@ -743,19 +745,43 @@ function invTexto(){
   cuerpo:`Estimado(a) docente:\n\nUsted fue agregado(a) a la plataforma Traspaso de curso del Colegio Adventista de Lota, donde registramos las fortalezas y debilidades de cada curso.\n\nPara ingresar, abra este enlace y toque "Ingresar con Google" usando su correo institucional @${DOMINIO}:\n${location.origin+location.pathname}\n\nSaludos cordiales,\n${firma?firma+"\n":""}Colegio Adventista de Lota` };
 }
 function invGrupos(L){ const G=[]; let g=[], n=0; for (const e of L) { if (n+e.length+1>1500 && g.length) { G.push(g); g=[]; n=0; } g.push(e); n+=e.length+1; } if (g.length) G.push(g); return G; }
+/* ciclo de cada profesor para las invitaciones (solo decide quién lo invita; no limita lo que ve) */
+const cicloInv = id => { const c=cicloDe(id); return c=="@media" ? "media" : (c=="@basica"||c=="@parv") ? "basica" : ""; };
+const ciclosProf = p => uniq([...(p.cursos||[]), ...(p.jefeDe||[])].map(cicloInv).filter(Boolean));
+const utpCiclo = p => !p?.utp ? "" : (p.utpCiclo || (/\.calm@/.test(p.email||"") ? "media" : /\.calb@/.test(p.email||"") ? "basica" : ""));
+const CIC_TXT = {basica:"Enseñanza básica (Pre-kínder a 6° básico)", media:"Enseñanza media (7° básico a 4° medio)"};
+const miCicloInv = () => S.isAdmin ? "" : utpCiclo(S.prof);
+const invPuede = p => { const c=miCicloInv(); if (!c) return true; const cs=ciclosProf(p); return !cs.length || cs.includes(c); };
+const fechaCorta = t => { const d = t?.toDate ? t.toDate() : t ? new Date(t) : null; return d ? d.toLocaleDateString("es-CL",{day:"numeric",month:"short"}) : ""; };
+const invTxt = p => p.invitado ? `Invitado el ${fechaCorta(p.invitado.fecha)} por ${p.invitado.porNombre||p.invitado.por}` : "";
 function invHTML(){
- const sel=invSel(), q=(S.qI||"").toLowerCase(), L=(S.profes||[]).filter(p=>(p.nombre+" "+p.email).toLowerCase().includes(q));
- const inst = S.email.endsWith("@"+DOMINIO), elegidos=(S.profes||[]).filter(p=>sel.has(p.email)).map(p=>p.email), G=invGrupos(elegidos);
- return `<p class="mut" style="margin-top:0">Marque a quiénes quiere enviar (o reenviar) el correo de bienvenida con el enlace a la plataforma.</p>
- <div class="card"><input id="qI" placeholder="Buscar profesor (${(S.profes||[]).length})" value="${esc(S.qI||"")}" aria-label="Buscar profesor">
- <div class="row" style="margin:10px 0"><button class="btn ghost sm" data-act="invTodos">Marcar todos${q?" los que aparecen":""}</button><button class="btn ghost sm" data-act="invNinguno">Quitar todos</button><span class="mut" style="align-self:center"><b>${sel.size}</b> ${sel.size==1?"seleccionado":"seleccionados"}</span></div>
- <div class="invl">${L.map(p=>`<label class="alc"><input type="checkbox" data-inv="${esc(p.email)}" ${sel.has(p.email)?"checked":""}><span>${esc(p.nombre||p.email)}<small>${esc(p.email)}</small></span></label>`).join("") || '<p class="mut">Sin profesores.</p>'}</div></div>
+ const mc=miCicloInv(), fil = S.isAdmin ? (S.invC||"") : mc;
+ const base=(S.profes||[]).filter(invPuede).filter(p=>!fil || ciclosProf(p).includes(fil) || !ciclosProf(p).length);
+ const sel=invSel(); for (const e of [...sel]) if (!base.some(p=>p.email==e)) sel.delete(e);
+ const q=(S.qI||"").toLowerCase(), L=base.filter(p=>(p.nombre+" "+p.email).toLowerCase().includes(q));
+ const inst = S.email.endsWith("@"+DOMINIO), elegidos=base.filter(p=>sel.has(p.email)), G=invGrupos(elegidos.map(p=>p.email));
+ const ya=elegidos.filter(p=>p.invitado), nInv=base.filter(p=>p.invitado).length, bloq = ya.length && !S.invRe;
+ return `<p class="mut" style="margin-top:0">Marque a quiénes quiere enviar (o reenviar) la invitación con el enlace a la plataforma.${mc?` Usted invita a los profesores de <b>${CIC_TXT[mc]}</b>; los que hacen clases en ambos ciclos los puede invitar cualquiera de las dos UTP.`:""}</p>
+ ${S.isAdmin?`<label>Ciclo<select id="invC"><option value="">Todos los profesores</option>${Object.entries(CIC_TXT).map(([k,l])=>`<option value="${k}" ${fil==k?"selected":""}>${l}</option>`).join("")}</select></label>`:""}
+ <div class="card"><input id="qI" placeholder="Buscar profesor (${base.length})" value="${esc(S.qI||"")}" aria-label="Buscar profesor">
+ <div class="row" style="margin:10px 0"><button class="btn ghost sm" data-act="invTodos">Marcar todos${q?" los que aparecen":""}</button><button class="btn ghost sm" data-act="invPend">Marcar solo los no invitados</button><button class="btn ghost sm" data-act="invNinguno">Quitar todos</button><span class="mut" style="align-self:center"><b>${sel.size}</b> ${sel.size==1?"seleccionado":"seleccionados"} · ${nInv} de ${base.length} ya invitados</span></div>
+ <div class="invl">${L.map(p=>`<label class="alc"><input type="checkbox" data-inv="${esc(p.email)}" ${sel.has(p.email)?"checked":""}><span>${esc(p.nombre||p.email)}${p.invitado?' <span class="badge">✓ Invitado</span>':""}<small>${esc(p.email)}</small>${p.invitado?`<small>${esc(invTxt(p))}</small>`:""}</span></label>`).join("") || '<p class="mut">Sin profesores.</p>'}</div></div>
  <div class="card"><h3 style="margin-top:0">Enviar desde su correo${inst?" institucional":""}</h3>
- <p class="mut" style="margin-top:0">Se abre su Gmail (<b>${esc(S.email)}</b>) con el mensaje listo y los profesores en copia oculta. Usted solo revisa y toca <b>Enviar</b>.${inst?" Al salir desde una cuenta del colegio, llega a la bandeja de entrada y no a spam.":""}</p>
- ${sel.size?G.map((g,i)=>`<button class="btn" data-invgm="${i}" style="margin:0 8px 8px 0">${G.length>1?`Abrir Gmail · grupo ${i+1} de ${G.length} (${g.length})`:`Abrir Gmail (${g.length})`}</button>`).join(""):`<p class="mut" style="margin:0">Marque al menos un profesor.</p>`}
- ${sel.size?`<div class="row"><button class="btn ghost sm" data-act="invCopiaM">Copiar los correos</button><button class="btn ghost sm" data-act="invCopiaT">Copiar el mensaje</button></div>`:""}</div>
- ${MAIL_ON?`<div class="card"><h3 style="margin-top:0">Envío automático</h3><p class="mut" style="margin-top:0">La plataforma lo envía sola desde <b>adminheraldoabdi@gmail.com</b> (con logo y botón). Puede llegar a spam las primeras veces. Máximo unos 100 correos al día.</p>
- <button class="btn ghost" data-act="invAuto" ${sel.size?"":"disabled"}>Enviar automáticamente (${sel.size})</button></div>`:""}`;
+ <p class="mut" style="margin-top:0">Se abre su Gmail (<b>${esc(S.email)}</b>) con el mensaje listo y los profesores en copia oculta. Usted solo revisa y toca <b>Enviar</b>. Después vuelva aquí y confirme que lo envió, para que quede registrado.${inst?" Al salir desde una cuenta del colegio, llega a la bandeja de entrada y no a spam.":""}</p>
+ ${ya.length?`<div class="card" style="background:#fff4d6;color:#4a3500;border-color:var(--gold);margin:0 0 12px"><b>⚠️ ${ya.length==1?"Este profesor ya fue invitado":`${ya.length} de los seleccionados ya fueron invitados`}:</b><ul style="margin:6px 0">${ya.slice(0,8).map(p=>`<li>${esc(p.nombre||p.email)} — ${esc(invTxt(p))}</li>`).join("")}${ya.length>8?`<li>…y ${ya.length-8} más</li>`:""}</ul>
+ <label style="display:flex;gap:10px;align-items:center;margin:0"><input type="checkbox" id="invRe" ${S.invRe?"checked":""} style="width:22px;height:22px"> Sí, quiero volver a enviarles la invitación</label>
+ <button class="lnk" data-act="invQuitaYa" style="margin-top:6px">Quitarlos de la selección</button></div>`:""}
+ ${sel.size?G.map((g,i)=>`<button class="btn" data-invgm="${i}" style="margin:0 8px 8px 0" ${bloq?"disabled":""}>${G.length>1?`Abrir Gmail · grupo ${i+1} de ${G.length} (${g.length})`:`Abrir Gmail (${g.length})`}</button>`).join(""):`<p class="mut" style="margin:0">Marque al menos un profesor.</p>`}
+ ${sel.size?`<div class="row"><button class="btn ghost sm" data-act="invCopiaM">Copiar los correos</button><button class="btn ghost sm" data-act="invCopiaT">Copiar el mensaje</button></div>`:""}</div>`;
+}
+async function marcarInvitados(emails){
+ if (!emails.length) return;
+ if (!await ask(`Cuando haya enviado el correo en Gmail, toque "Sí, lo envié" para dejar registrados a ${emails.length==1?"este profesor":`estos ${emails.length} profesores`} como invitados.`,"Sí, lo envié","¿Envió la invitación?")) return;
+ const inv={fecha:Timestamp.now(), por:S.email, porNombre:S.prof?.nombre||S.email};
+ try { for (let i=0;i<emails.length;i+=400){ const b=writeBatch(db); emails.slice(i,i+400).forEach(e=>b.set(doc(db,"profesores",e),{invitado:inv},{merge:true})); await b.commit(); }
+  for (const p of S.profes||[]) if (emails.includes(p.email)) p.invitado=inv;
+  emails.forEach(e=>invSel().delete(e)); S.invRe=false; toast("Quedaron registrados como invitados ✓"); render();
+ } catch(e){ toast("No se pudo registrar: "+e.code); }
 }
 async function invAuto(){
  const L=[...invSel()]; if (!L.length) return;
@@ -809,13 +835,18 @@ function alumCard(cid, y=ANIO()){
 }
 async function openAlum(cid, y=ANIO()){
  if (S.view!="alum") S.alFrom=S.view;
- S.view="alum"; S.acur=cid; S.ay=+y; app.innerHTML=`<p class="mut">Cargando…</p>`;
+ S.view="alum"; app.innerHTML=`<p class="mut">Cargando…</p>`;
+ await prepAlum(cid,y);
+ render(); scrollTo(0,0);
+}
+/* carga la lista de alumnos de un curso sin cambiar de vista (se usa también dentro de Mis cursos) */
+async function prepAlum(cid, y=ANIO()){
+ S.acur=cid; S.ay=+y;
  delete S.alc[akey(y,cid)]; S.al=clone(await loadAlum(cid,y));
  if (!S.at) S.at = S.al.length ? "disc" : "lista";
  if (!S.al.length) S.at="lista";
  S.alPrev=null;
  if (!S.al.length && puedeLista(cid,S.ay)) { const i=S.cursos.findIndex(c=>c.id==cid); if (i>0) { const pc=S.cursos[i-1].id, L=await loadAlum(pc,S.ay-1); if (L.length) S.alPrev={cid:pc,y:S.ay-1,n:L.length}; } }
- render(); scrollTo(0,0);
 }
 let alT=null;
 function queueAlum(){ clearTimeout(alT); const st=$("#stA"); if(st) st.textContent="Guardando…"; alT=setTimeout(saveAlum,700); }
@@ -834,10 +865,10 @@ function limpiaNombre(l){
  return n;
 }
 const normN = n => n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g,"").trim();
-function viewAlum(){
+function viewAlum(emb){
  const cid=S.acur, y=S.ay, ed=puedeAlum(cid,y), edL=puedeLista(cid,y), L=S.al, T=S.at, {d,r,rp}=alumResumen(L), AS=S.cfg.asignaturas;
  const back={jefe:"Jefatura",utp:"Cursos",admin:"Administración",hist:"Historial"}[S.alFrom]||"Volver";
- let h=`<button class="lnk back" data-act="alBack">‹ ${esc(back)}</button><h1 class="h">Alumnos · ${esc(cname(cid))} ${y}</h1>
+ let h=`${emb?"":`<button class="lnk back" data-act="alBack">‹ ${esc(back)}</button><h1 class="h">Alumnos · ${esc(cname(cid))} ${y}</h1>`}
  <p class="mut" style="margin-top:0">${ed?(edL?"La lista la cargan UTP y los administradores. Disciplina y rendimiento los marcan el profesor jefe, UTP y los administradores. Se guarda automáticamente.":"Marque disciplina y rendimiento de sus alumnos. Se guarda automáticamente."):"Solo lectura."} <span id="stA"></span></p>
  <div class="tabs"><button data-at="lista" aria-selected="${T=="lista"}">Lista <small>(${L.length})</small></button><button data-at="disc" class="d" aria-selected="${T=="disc"}">Disciplina <small>(${d})</small></button><button data-at="rend" class="d" aria-selected="${T=="rend"}">Rendimiento <small>(${r})</small></button></div>`;
  if (T=="lista") {
@@ -870,6 +901,7 @@ function viewAlum(){
    return `<div class="alr ${on?"on":""} ${open?"open":""}"><button class="alh" data-alopen="${esc(a.id)}" aria-expanded="${open}"><span class="mut alnum">${i+1}.</span><span class="alnm">${esc(a.n)}${res?`<span class="alres">${res}</span>`:""}</span><span class="alch" aria-hidden="true">${open?"▴":"▾"}</span></button>${det}</div>`;
   }).join("")+`</div>`;
  }
+ if (emb) return h;
  app.innerHTML=h;
  if (S.alScroll) { const el=app.querySelector(`[data-alopen="${S.alScroll}"]`); if (el) el.scrollIntoView({block:"nearest"}); S.alScroll=null; }
 }
@@ -929,9 +961,11 @@ function profEditor(p){
  return `<div class="card"><button class="item fold" data-act="closeP" aria-expanded="true"><span>${p.nuevo?"Nuevo profesor":esc(p.nombre||p.email)}${p.nuevo?"":`<small>${esc(p.email)}</small>`}</span><span aria-hidden="true">▴</span></button><label>Nombre<input id="eNom" value="${esc(ed.nombre)}"></label><label>Correo institucional<input id="eMail" type="email" inputmode="email" autocomplete="off" placeholder="nombreapellido.cal@${DOMINIO}" value="${esc(ed.email||"")}"></label>${p.nuevo?"":`<p class="mut" style="margin:-4px 0 0">Si el correo quedó mal escrito, corríjalo aquí y toque Guardar.</p>`}
  <label>Profesor jefe de<select id="eJefe"><option value="">Ninguno</option>${S.cursos.map(c=>{const o=jefeDeOtro(c.id);return `<option value="${esc(c.id)}" ${ed.jefe==c.id?"selected":""}>${esc(c.nombre)}${o?" (ahora: "+esc(o.nombre||o.email)+")":""}</option>`}).join("")}</select></label>
  <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="eUtp" ${ed.utp?"checked":""} style="width:22px;height:22px;accent-color:var(--main)"> Jefe UTP <span class="mut" style="font-weight:400">(ve todos los cursos)</span></label>
+ ${`<label id="eUtpCL" ${ed.utp?"":"hidden"}>Invita a los profesores de<select id="eUtpC"><option value="">Todos los ciclos</option>${Object.entries(CIC_TXT).map(([k,l])=>`<option value="${k}" ${utpCiclo({...p,utp:1,utpCiclo:ed.utpCiclo})==k?"selected":""}>${l}</option>`).join("")}</select></label>`}
  <b>Cursos donde hace clases</b><p class="mut" style="margin:2px 0 8px">Toque para marcar o desmarcar.</p>
  <div class="chips">${S.cursos.map(c=>chip(ed.cursos.includes(c.id),c.nombre,`data-ec="${esc(c.id)}"`)).join("") || '<span class="mut">Primero crea los cursos.</span>'}</div>
  <div id="eAsig">${edAsigHTML()}</div>
+ ${!p.nuevo&&p.invitado?`<p class="mut" style="margin:10px 0 0">✓ ${esc(invTxt(p))}</p>`:""}<p id="mailNota" hidden class="card" style="background:#fff4d6;color:#4a3500;border-color:var(--gold);margin:10px 0 0"></p>
  <div class="row"><button class="btn" data-act="saveP">Guardar</button><button class="btn ghost" data-act="closeP">Cerrar</button>${p.nuevo?"":'<button class="btn ghost" data-act="mailP">Enviar invitación por Gmail</button>'+'<button class="btn red" data-act="delP">Eliminar</button>'}</div>${p.nuevo&&MAIL_ON?`<p class="mut" style="margin:8px 0 0">Al guardar, se le enviará un correo de bienvenida con el enlace a la plataforma.</p>`:""}</div>`;
 }
 function edAsigHTML(){
@@ -1310,7 +1344,7 @@ async function saveProf(){
  if (!esNuevo) { const qc=(p.cursos||[]).filter(id=>!S.ed.cursos.includes(id)).map(cname), qj=(p.jefeDe||[]).filter(id=>id!=jefe).map(cname), parts=[]; if(qc.length) parts.push("Cursos: "+qc.join(", ")); if(qj.length) parts.push("Jefatura de "+qj.join(", ")); if(p.utp && !$("#eUtp")?.checked) parts.push("Perfil Jefe UTP");
   quitoAlgo = parts.join("; ");
   if (parts.length && !await ask(`A ${p.nombre||p.email} se le quitará:\n\n• ${parts.join("\n• ")}\n\nLo que ya escribió se mantiene. ¿Guardar?`,"Sí, guardar")) return; }
- p.nombre = $("#eNom").value.trim() || p.email; p.cursos = S.ed.cursos.filter(id=>S.cursos.some(c=>c.id==id)); p.jefeDe = jefe?[jefe]:[]; p.utp = !!$("#eUtp")?.checked; p.asig = asigLimpia(S.ed.asig, p.cursos);
+ p.nombre = $("#eNom").value.trim() || p.email; p.cursos = S.ed.cursos.filter(id=>S.cursos.some(c=>c.id==id)); p.jefeDe = jefe?[jefe]:[]; p.utp = !!$("#eUtp")?.checked; p.asig = asigLimpia(S.ed.asig, p.cursos); if ($("#eUtpC")) p.utpCiclo=$("#eUtpC").value; if (!p.utp) delete p.utpCiclo;
  if (jefe) for (const o of S.profes) if (o!==p && o.jefeDe.includes(jefe)) { o.jefeDe = o.jefeDe.filter(x=>x!=jefe); b.set(doc(db,"profesores",o.email), o); }
  if (!esNuevo && (cambioMail || quitoAlgo)) papel(b, cambioMail?"profesor":"asignaciones", cambioMail?`Cambió el correo de ${p.nombre||cambioMail}: ${cambioMail} → ${($("#eMail").value||"").trim().toLowerCase()}`:`Quitó a ${p.nombre||p.email}: ${quitoAlgo}`, [p0]);
  if (cambioMail) { b.delete(doc(db,"profesores",cambioMail)); p.email=($("#eMail").value||"").trim().toLowerCase(); }
@@ -1321,7 +1355,9 @@ if (esNuevo && MAIL_ON) { toast("Enviando correo de bienvenida…"); const n=awa
 }
 function abrirGmail(emails){ const t=invTexto(), uno=emails.length==1;
  window.open(`https://mail.google.com/mail/?authuser=${encodeURIComponent(S.email)}&view=cm&fs=1&${uno?"to":"bcc"}=${encodeURIComponent(emails.join(","))}&su=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(t.cuerpo)}`,"_blank","noopener"); }
-function mailProf(){ const p = S.profes.find(x=>x.email==S.openP); if(p) abrirGmail([p.email]); }
+function mailProf(){ const p = S.profes.find(x=>x.email==S.openP); if(!p) return;
+ if (p.invitado && S.mailConf!=p.email) { S.mailConf=p.email; const n=$("#mailNota"); if (n) { n.hidden=false; n.innerHTML=`⚠️ ${esc(invTxt(p))}. Si quiere volver a enviarle la invitación, toque de nuevo <b>Enviar invitación por Gmail</b>.`; } return; }
+ S.mailConf=null; abrirGmail([p.email]); return marcarInvitados([p.email]); }
 async function delProf(){
  const p = S.profes.find(x=>x.email==S.openP); if(!p || !await ask(`Va a eliminar a ${p.nombre||p.email} de la plataforma.\n\nYa no podrá ingresar. Lo que escribió se mantiene.\n\n¿Desea continuar?`,"Sí, eliminar")) return;
  S.profes = S.profes.filter(x=>x!==p); const b=writeBatch(db); papel(b,"profesor",`Eliminó al profesor ${p.nombre||p.email}`,[profDoc(p)]); b.delete(doc(db,"profesores",p.email)); syncCursos(b);
@@ -1402,7 +1438,7 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-stt"))) { S.stT=v; return render(); }
  if ((v=g("data-hm"))) { S.hMode=v; return S.hcur?openHist(S.hcur):render(); }
  if ((v=g("data-hprint"))) { const [y,cid]=v.split("|"), x=S.hdata.find(d=>d.y==+y&&d.cid==cid); return printRep(cid, x.ents, +y); }
- if ((v=g("data-tab"))) { if (saveT) await saveEntry(); S.tab=v; render(); return scrollTo(0,0); }
+ if ((v=g("data-tab"))) { if (saveT) await saveEntry(); if (alT) await saveAlum(); S.tab=v; if (v=="a") { S.at=null; render(); await prepAlum(S.cur); } render(); return scrollTo(0,0); }
  if ((v=g("data-chip"))) {
   const [ai,i]=v.split("|").map(Number), t=S.tab, Ar=S.cfg[t][ai], x=Ar.items[i], E=S.entry;
   const arr = E.sel[t][Ar.id] = E.sel[t][Ar.id]||[], on=!arr.includes(x);
@@ -1415,7 +1451,7 @@ document.addEventListener("click", async e=>{
   if (!await ask(`¿Quitar "${arr[i]}"?`,"Sí, quitar")) return; arr.splice(i,1); render(); return queueSave(); }
  if ((v=g("data-addbtn"))) return addCustom(+v);
  if ((v=g("data-sub"))) { if (S.sub=="asig" && v!="asig" && S.mxCh?.size && !await ask("Tiene asignaciones sin guardar. ¿Salir sin guardar?")) return; S.sub=v; LS.set("tc-sub",v); S.openP=null; S.pe=null; if (v=="papelera") S.pap=undefined; if (v=="asig") mxInit(); if (["check","textos","memb"].includes(v)) S.ce=clone(S.cfg); return render(); }
- if ((v=g("data-openp"))) { const p=S.profes.find(x=>x.email==v); S.openP=v; S.ed={nombre:p.nombre||"",email:p.email,cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp,asig:clone(p.asig||{})}; render(); if (!ancho()) app.querySelector(".item.fold")?.scrollIntoView({block:"start"}); return; }
+ if ((v=g("data-openp"))) { const p=S.profes.find(x=>x.email==v); S.openP=v; S.ed={nombre:p.nombre||"",email:p.email,cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp,asig:clone(p.asig||{}),utpCiclo:p.utpCiclo||""}; S.mailConf=null; render(); if (!ancho()) app.querySelector(".item.fold")?.scrollIntoView({block:"start"}); return; }
  if ((v=g("data-ec"))) { if ($("#eUtp")) S.ed.utp=$("#eUtp").checked; if ($("#eNom")) S.ed.nombre=$("#eNom").value; if ($("#eMail")) S.ed.email=$("#eMail").value; if ($("#eJefe")) S.ed.jefe=$("#eJefe").value;
   const a=S.ed.cursos, on=!a.includes(v); if(on) a.push(v); else a.splice(a.indexOf(v),1);
   const c=e.target.closest(".chip"); c.setAttribute("aria-pressed",on); c.querySelector(".bx").textContent=on?"✓":""; const ea=$("#eAsig"); if (ea) ea.innerHTML=edAsigHTML(); return; }
@@ -1430,8 +1466,8 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-aadd"))) { S.ce[v].push({id:rid(),nombre:"Nueva área",items:[]}); return render(); }
  if ((v=g("data-adel"))) { const [t,ai]=v.split("|"); if (!await ask(`Va a quitar el área "${S.ce[t][ai].nombre}" con sus ${S.ce[t][ai].items.length} elementos.\n\nSe aplica al tocar Guardar checklist.`,"Sí, quitar")) return; S.ce[t].splice(+ai,1); return render(); }
  if ((v=g("data-alum"))) { const [y,c]=v.split("|"); S.at=null; return openAlum(c,+y); }
- if ((v=g("data-invgm"))) { const G=invGrupos((S.profes||[]).filter(p=>invSel().has(p.email)).map(p=>p.email)), g2=G[+v]; if(!g2) return; const t=invTexto();
-  window.open(`https://mail.google.com/mail/?authuser=${encodeURIComponent(S.email)}&view=cm&fs=1&bcc=${encodeURIComponent(g2.join(","))}&su=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(t.cuerpo)}`,"_blank","noopener"); return; }
+ if ((v=g("data-invgm"))) { const G=invGrupos((S.profes||[]).filter(invPuede).filter(p=>invSel().has(p.email)).map(p=>p.email)), g2=G[+v]; if(!g2) return; const t=invTexto();
+  window.open(`https://mail.google.com/mail/?authuser=${encodeURIComponent(S.email)}&view=cm&fs=1&bcc=${encodeURIComponent(g2.join(","))}&su=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(t.cuerpo)}`,"_blank","noopener"); return marcarInvitados(g2); }
  if ((v=g("data-vc"))) { const sl=$("#vc"+v); return verComo(sl.value); }
  if ((v=g("data-alopen"))) { S.alOpen = S.alOpen==v ? null : v; S.alScroll=v; return render(); }
  if ((v=g("data-at"))) { S.alOpen=null; S.at=v; render(); return scrollTo(0,0); }
@@ -1475,7 +1511,8 @@ async function act(v){
  if (v=="limpiarTodo") return limpiarTodo();
  if (v=="pvExit") return salirVerComo();
  if (v=="goInv") { if (S.isAdmin) { S.sub="inv"; LS.set("tc-sub","inv"); S.openP=null; return render(); } return go("inv"); }
- if (v=="invTodos") { const q=(S.qI||"").toLowerCase(); (S.profes||[]).filter(p=>(p.nombre+" "+p.email).toLowerCase().includes(q)).forEach(p=>invSel().add(p.email)); return render(); }
+ if (v=="invTodos"||v=="invPend") { S.invRe=false; const q=(S.qI||"").toLowerCase(), fil=S.isAdmin?(S.invC||""):miCicloInv(); if (v=="invPend") invSel().clear(); (S.profes||[]).filter(invPuede).filter(p=>!fil||ciclosProf(p).includes(fil)||!ciclosProf(p).length).filter(p=>(p.nombre+" "+p.email).toLowerCase().includes(q)).filter(p=>v=="invTodos"||!p.invitado).forEach(p=>invSel().add(p.email)); return render(); }
+ if (v=="invQuitaYa") { for (const p of S.profes||[]) if (p.invitado) invSel().delete(p.email); S.invRe=false; return render(); }
  if (v=="invNinguno") { invSel().clear(); return render(); }
  if (v=="invAuto") return invAuto();
  if (v=="invCopiaM") { try { await navigator.clipboard.writeText([...invSel()].join(", ")); toast("Correos copiados ✓"); } catch(e){ toast("No se pudo copiar"); } return; }
@@ -1536,7 +1573,7 @@ document.addEventListener("change", async e=>{
   mxSync();
   const sx=app.querySelector(".mxw").scrollLeft, sy=app.querySelector(".mxw").scrollTop; render(); const w=app.querySelector(".mxw"); w.scrollLeft=sx; w.scrollTop=sy; return; }
  if (t.id=="restoreF" && t.files[0]) { const f=t.files[0]; t.value=""; return restoreFile(f); }
- if (t.dataset.inv) { t.checked?invSel().add(t.dataset.inv):invSel().delete(t.dataset.inv); const y=scrollY, sc=app.querySelector(".invl")?.scrollTop; render(); scrollTo(0,y); const l=app.querySelector(".invl"); if(l&&sc!=null) l.scrollTop=sc; return; }
+ if (t.dataset.inv) { S.invRe=false; t.checked?invSel().add(t.dataset.inv):invSel().delete(t.dataset.inv); const y=scrollY, sc=app.querySelector(".invl")?.scrollTop; render(); scrollTo(0,y); const l=app.querySelector(".invl"); if(l&&sc!=null) l.scrollTop=sc; return; }
  if (t.dataset.ald!==undefined) { S.al[+t.dataset.ald].d=t.checked; render(); return queueAlum(); }
  if (t.dataset.alr!==undefined) { S.al[+t.dataset.alr].r=t.checked; render(); return queueAlum(); }
  if (t.dataset.alrep!==undefined) { S.al[+t.dataset.alrep].rep=t.checked; render(); return queueAlum(); }
@@ -1551,6 +1588,9 @@ document.addEventListener("change", async e=>{
   return render(); }
  if (t.id=="jSel") { S.jcur=t.value; return openJefe(); }
  if (t.id=="stSel") { S.stC=t.value; return render(); }
+ if (t.id=="eUtp") { const l=$("#eUtpCL"); if (l) l.hidden=!t.checked; return; }
+ if (t.id=="invC") { S.invC=t.value; return render(); }
+ if (t.id=="invRe") { S.invRe=t.checked; app.querySelectorAll("[data-invgm]").forEach(b=>b.disabled=!t.checked); return; }
  if (t.id=="hSel") { if(!t.value){ S.hcur=null; return render(); } return openHist(t.value); }
  if (t.id=="ayr") { const y=+t.value; if (y==ANIO() || !await ask(`¿Cambiar el año actual a ${y}? Los profesores escribirán en ese año.`)) { t.value=ANIO(); return; }
   const c={...S.cfg,anio:y}; try { await setDoc(doc(db,"config","app"),c); S.cfg=c; S.ce=clone(c); toast("Año actual: "+y); render(); } catch(err){ toast("Error: "+err.code); } return; }
