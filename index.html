@@ -748,7 +748,8 @@ const remitentes = () => { const L=[{email:S.email,nombre:S.prof?.nombre||""}]; 
 const remSel = () => { const L=remitentes(), e=S.invFrom||LS.get("tc-invfrom"); return L.find(r=>r.email==e) || L[0]; };
 /* abre Gmail en una ventana pequeña centrada sobre la plataforma (en celulares se abre como pestaña) */
 function ventanaGmail(url){ const w=Math.min(760,screen.availWidth-40), h=Math.min(700,screen.availHeight-60), l=Math.max(0,(screen.availWidth-w)/2), t=Math.max(0,(screen.availHeight-h)/2);
- const win=window.open(url,"gmailInv",`popup=yes,width=${w},height=${h},left=${l},top=${t}`); if (!win) window.open(url,"_blank"); else try { win.focus(); } catch(e){} }
+ const win=window.open(url,"gmailInv",`popup=yes,width=${w},height=${h},left=${l},top=${t}`); S.gmWin = win || window.open(url,"_blank"); try { win?.focus(); } catch(e){} }
+const cerrarGmail = () => { try { if (S.gmWin && !S.gmWin.closed) S.gmWin.close(); } catch(e){} S.gmWin=null; };
 /* texto editable de la invitación: si la persona lo cambió, se usa ese; si no, el texto original */
 const invEd = () => { if (S.invEd===undefined) S.invEd = LS.get("tc-invtxt") || null; return S.invEd; };
 function invTexto(){ const e=invEd(); return e ? {asunto:e.asunto, cuerpo:e.cuerpo} : invTextoBase(); }
@@ -799,7 +800,8 @@ function invHTML(){
 }
 async function marcarInvitados(emails){
  if (!emails.length) return;
- if (!await ask(`Cuando haya enviado el correo en Gmail, toque "Sí, lo envié" para dejar registrados a ${emails.length==1?"este profesor":`estos ${emails.length} profesores`} como invitados.`,"Sí, lo envié","¿Envió la invitación?")) return;
+ const okEnv = await ask(`Primero toque "Enviar" en la ventana de Gmail. Después toque aquí "Sí, lo envié": la ventana de Gmail se cerrará sola y ${emails.length==1?"el profesor quedará registrado":`los ${emails.length} profesores quedarán registrados`} como ${emails.length==1?"invitado":"invitados"}.`,"Sí, lo envié","¿Envió la invitación?");
+ if (!okEnv) return; cerrarGmail();
  const rs=remSel(), inv={fecha:Timestamp.now(), por:rs.email, porNombre:rs.nombre||S.prof?.nombre||rs.email};
  try { for (let i=0;i<emails.length;i+=400){ const b=writeBatch(db); emails.slice(i,i+400).forEach(e=>b.set(doc(db,"profesores",e),{invitado:inv},{merge:true})); await b.commit(); }
   for (const p of S.profes||[]) if (emails.includes(p.email)) p.invitado=inv;
