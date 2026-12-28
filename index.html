@@ -113,6 +113,10 @@ fieldset[disabled]{opacity:.6}
 .invl{max-height:min(60vh,520px);overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 12px}
 .invl .alc{padding:8px 0;border-bottom:1px solid var(--line)}.invl .alc:last-child{border-bottom:0}
 .invl small{display:block;color:var(--mut);font-weight:500}
+.edbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.edbar .btn{min-width:44px;font-size:16px}
+.editor{min-height:220px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card,#fff);color:inherit;line-height:1.5;outline:none;overflow-wrap:anywhere}
+.editor:focus{border-color:var(--main);box-shadow:0 0 0 3px color-mix(in srgb,var(--main) 25%,transparent)}
+.editor a{color:var(--main)}
 .plist{display:grid;gap:8px;margin-top:10px}
 .item.sel{border-color:var(--main);box-shadow:0 0 0 2px var(--main);background:var(--soft)}
 .pgrid{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:16px;align-items:start;margin-top:10px}
@@ -335,7 +339,7 @@ async function go(v){
 }
 const misCursos = () => uniq([...(S.prof?.cursos||[]), ...jefeDe()]).filter(id=>S.cursos.some(c=>c.id==id)).sort((a,b)=>ord(a)-ord(b));
 const ord = id => S.cursos.find(c=>c.id==id)?.orden ?? 999;
-const normCfg = c => ({titulo:c.titulo||DEF.titulo, subtitulo:c.subtitulo??DEF.subtitulo, colegio:c.colegio??DEF.colegio, direccion:c.direccion??DEF.direccion, lema:c.lema??DEF.lema, logo:c.logo||"", anio:+c.anio||new Date().getFullYear(), anios:(c.anios&&c.anios.length?c.anios:[+c.anio||new Date().getFullYear()]).map(Number).sort(), f:c.f||[], d:c.d||[], textos:c.textos||[], remitentes:Array.isArray(c.remitentes)?c.remitentes:[], asignaturas:uniq((c.asignaturas&&c.asignaturas.length?c.asignaturas:DEF.asignaturas).map(x=>/^matem[aá]ticas?$/i.test((x||"").trim())?"Matemática":x)), ...normPer(c)});
+const normCfg = c => ({titulo:c.titulo||DEF.titulo, subtitulo:c.subtitulo??DEF.subtitulo, colegio:c.colegio??DEF.colegio, direccion:c.direccion??DEF.direccion, lema:c.lema??DEF.lema, logo:c.logo||"", anio:+c.anio||new Date().getFullYear(), anios:(c.anios&&c.anios.length?c.anios:[+c.anio||new Date().getFullYear()]).map(Number).sort(), f:c.f||[], d:c.d||[], textos:c.textos||[], remitentes:Array.isArray(c.remitentes)?c.remitentes:[], plantillaInv:c.plantillaInv||null, asignaturas:uniq((c.asignaturas&&c.asignaturas.length?c.asignaturas:DEF.asignaturas).map(x=>/^matem[aá]ticas?$/i.test((x||"").trim())?"Matemática":x)), ...normPer(c)});
 function normPer(c){
  const ab = Array.isArray(c.abiertos) ? c.abiertos.map(String) : [String(c.periodo||"p1")];
  const ps=(c.periodos&&c.periodos.length?c.periodos:[{id:"p1",nombre:"Periodo 1"}]).map(p=>({id:String(p.id),nombre:p.nombre||"Periodo",abierto:ab.includes(String(p.id))}));
@@ -751,8 +755,21 @@ function ventanaGmail(url){ const w=Math.min(760,screen.availWidth-40), h=Math.m
  const win=window.open(url,"gmailInv",`popup=yes,width=${w},height=${h},left=${l},top=${t}`); S.gmWin = win || window.open(url,"_blank"); try { win?.focus(); } catch(e){} }
 const cerrarGmail = () => { try { if (S.gmWin && !S.gmWin.closed) S.gmWin.close(); } catch(e){} S.gmWin=null; };
 /* texto editable de la invitación: si la persona lo cambió, se usa ese; si no, el texto original */
-const invEd = () => { if (S.invEd===undefined) S.invEd = LS.get("tc-invtxt") || null; return S.invEd; };
-function invTexto(){ const e=invEd(); return e ? {asunto:e.asunto, cuerpo:e.cuerpo} : invTextoBase(); }
+/* textos guardados: "mío" (de cada persona) y "correo tipo" (del administrador principal, para todas las UTP) */
+const plantMia = () => S.prof?.invPlantilla || (S.isSuper ? LS.get("tc-invmio") : null) || null;
+const plantTipo = () => S.cfg.plantillaInv || null;
+const invEd = () => { if (S.invEd===undefined) { const m=plantMia(), t=plantTipo(); S.invEd = m ? clone(m) : t ? clone(t) : null; S.invBase = m ? "mio" : t ? "tipo" : "orig"; } return S.invEd; };
+const conFirma = (h,n) => (h||"").replace(/\{firma\}/g, esc(n||""));
+/* el mensaje se guarda con formato (negrita, cursiva, subrayado); también se obtiene como texto plano */
+const txtAHtml = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u=>`<a href="${u}">${u}</a>`).replace(/\n/g,"<br>");
+function htmlATxt(h){ const d=document.createElement("div"); d.style.cssText="position:fixed;left:-9999px;white-space:pre-wrap"; d.innerHTML=h; document.body.appendChild(d); const t=d.innerText; d.remove(); return t.replace(/\n{3,}/g,"\n\n").trim(); }
+const conFormato = h => /<(b|strong|i|em|u)\b|font-weight|font-style|text-decoration/i.test(h||"");
+function invTexto(){ const e=invEd(); if (!e) { const b=invTextoBase(); return {...b, html:txtAHtml(b.cuerpo)}; }
+ const html = e.html ?? txtAHtml(e.cuerpo||""); return {asunto:e.asunto, html, cuerpo:htmlATxt(html)}; }
+/* arma el enlace de Gmail; si el mensaje tiene formato, se copia con formato para pegarlo en Gmail */
+function gmailUrl(campo, emails, t0){ const nf=remSel()?.nombre||S.prof?.nombre||"", t={...t0, html:conFirma(t0.html,nf), cuerpo:t0.cuerpo.replace(/\{firma\}/g,nf)}; const fmt=conFormato(t.html);
+ if (fmt) { try { navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([t.html],{type:"text/html"}),"text/plain":new Blob([t.cuerpo],{type:"text/plain"})})]); } catch(e){} }
+ return `https://mail.google.com/mail/?authuser=${encodeURIComponent(remSel().email)}&view=cm&fs=1&${campo}=${encodeURIComponent(emails.join(","))}&su=${encodeURIComponent(t.asunto)}${fmt?"":`&body=${encodeURIComponent(t.cuerpo)}`}`; }
 function invTextoBase(){
  const firma = remSel()?.nombre || S.prof?.nombre || "";
  return { asunto:"Acceso a Traspaso de curso – Colegio Adventista de Lota",
@@ -787,10 +804,15 @@ function invHTML(){
  ${(S.cfg.remitentes||[]).map((r,i)=>`<div class="row" style="margin:0 0 6px;align-items:center"><span style="flex:1">${esc(r.nombre?r.nombre+" · ":"")}${esc(r.email)}</span><button class="btn red sm" data-remdel="${i}">Quitar</button></div>`).join("") || '<p class="mut">Aún no hay correos guardados.</p>'}
  <div class="row" style="margin:8px 0 0"><input id="remMail" type="email" inputmode="email" placeholder="correo@ejemplo.cl" aria-label="Correo"><input id="remNom" placeholder="Nombre para la firma (opcional)" aria-label="Nombre para la firma"><button class="btn sm" data-act="remAdd">Agregar</button></div></div></details>`:""}
  <p class="mut" style="margin-top:0">Se abre Gmail de <b>${esc(remSel().email)}</b> con el mensaje listo y los profesores en copia oculta. Usted solo revisa y toca <b>Enviar</b>. Después vuelva aquí y confirme que lo envió, para que quede registrado.${inst?" Al salir desde una cuenta del colegio, llega a la bandeja de entrada y no a spam.":""}</p>
- ${(()=>{ const t=invTexto(); return `<div class="card" style="margin:0 0 12px;background:var(--soft)"><h3 style="margin-top:0">Texto del correo</h3><p class="mut" style="margin-top:0">Así se enviará. Puede cambiarlo aquí antes de enviar${invEd()?" · <b>texto modificado</b>":""}.</p>
- <label>Asunto<input id="invAs" value="${esc(t.asunto)}"></label><label>Mensaje<textarea id="invCu" rows="11">${esc(t.cuerpo)}</textarea></label>
+ ${(()=>{ const t=invTexto(); return `<div class="card" style="margin:0 0 12px;background:var(--soft)"><h3 style="margin-top:0">Texto del correo</h3><p class="mut" style="margin-top:0">Así se enviará. Puede cambiarlo aquí antes de enviar.</p>
+ <label>Usar como base<select id="invBase"><option value="orig" ${S.invBase=="orig"?"selected":""}>Texto original de la plataforma</option>${plantTipo()?`<option value="tipo" ${S.invBase=="tipo"?"selected":""}>Correo tipo del administrador</option>`:""}${plantMia()?`<option value="mio" ${S.invBase=="mio"?"selected":""}>Mi texto guardado</option>`:""}</select></label>
+ <label>Asunto<input id="invAs" value="${esc(t.asunto)}"></label><b style="display:block;margin:10px 0 4px">Mensaje</b>
+ <div class="edbar" role="toolbar" aria-label="Formato del texto"><button type="button" class="btn ghost sm" data-fmt="bold" title="Negrita"><b>N</b></button><button type="button" class="btn ghost sm" data-fmt="italic" title="Cursiva"><i>C</i></button><button type="button" class="btn ghost sm" data-fmt="underline" title="Subrayado"><u>S</u></button><span class="mut" style="font-size:13px;align-self:center">Seleccione el texto y toque N, C o S</span></div>
+ <div id="invCu" class="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Mensaje">${t.html}</div>
+ ${conFormato(t.html)?`<p class="mut" style="margin:8px 0">✎ El mensaje tiene formato: al abrir Gmail, haga clic en el cuerpo del correo y pegue con <b>Ctrl + V</b> (en el celular, mantenga presionado y elija <b>Pegar</b>). El texto ya queda copiado.</p>`:""}
  ${invEd() && !t.cuerpo.includes(location.origin+location.pathname)?`<p style="color:var(--red,#b3261e);margin:0 0 8px"><b>⚠️ El mensaje no tiene el enlace a la plataforma.</b> Sin él, los profesores no sabrán dónde entrar.</p>`:""}
- ${invEd()?`<button class="lnk" data-act="invTxtReset">Volver al texto original</button>`:""}</div>`; })()}
+ <p class="mut" style="margin:6px 0 0;font-size:13px">Puede escribir <b>{firma}</b> y se reemplaza por el nombre de quien envía.</p>
+ <div class="row" style="margin:10px 0 0"><button class="btn sm" data-act="invGuardaMio">Guardar como mi texto</button>${S.isSuper?`<button class="btn ghost sm" data-act="invGuardaTipo">Guardar como correo tipo para las UTP</button>${plantTipo()?`<button class="lnk red" data-act="invBorraTipo">Quitar correo tipo</button>`:""}`:""}</div></div>`; })()}
  ${ya.length?`<div class="card" style="background:#fff4d6;color:#4a3500;border-color:var(--gold);margin:0 0 12px"><b>⚠️ ${ya.length==1?"Este profesor ya fue invitado":`${ya.length} de los seleccionados ya fueron invitados`}:</b><ul style="margin:6px 0">${ya.slice(0,8).map(p=>`<li>${esc(p.nombre||p.email)} — ${esc(invTxt(p))}</li>`).join("")}${ya.length>8?`<li>…y ${ya.length-8} más</li>`:""}</ul>
  <label style="display:flex;gap:10px;align-items:center;margin:0"><input type="checkbox" id="invRe" ${S.invRe?"checked":""} style="width:22px;height:22px"> Sí, quiero volver a enviarles la invitación</label>
  <button class="lnk" data-act="invQuitaYa" style="margin-top:6px">Quitarlos de la selección</button></div>`:""}
@@ -1388,8 +1410,7 @@ async function saveProf(){
  if (cambioMail && MAIL_ON) { const n=await avisar([p.email]); toast(n?"Correo cambiado ✓ · se envió la invitación al nuevo correo":"Correo cambiado ✓ (no se pudo enviar la invitación)"); }
 if (esNuevo && MAIL_ON) { toast("Enviando correo de bienvenida…"); const n=await avisar([p.email]); toast(n?"Guardado ✓ · correo de bienvenida enviado":"Guardado ✓ (no se pudo enviar el correo de bienvenida)"); }
 }
-function abrirGmail(emails){ const t=invTexto(), uno=emails.length==1;
- ventanaGmail(`https://mail.google.com/mail/?authuser=${encodeURIComponent(remSel().email)}&view=cm&fs=1&${uno?"to":"bcc"}=${encodeURIComponent(emails.join(","))}&su=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(t.cuerpo)}`); }
+function abrirGmail(emails){ const t=invTexto(), uno=emails.length==1; ventanaGmail(gmailUrl(uno?"to":"bcc", emails, t)); }
 function mailProf(){ const p = S.profes.find(x=>x.email==S.openP); if(!p) return;
  if (p.invitado && S.mailConf!=p.email) { S.mailConf=p.email; const n=$("#mailNota"); if (n) { n.hidden=false; n.innerHTML=`⚠️ ${esc(invTxt(p))}. Si quiere volver a enviarle la invitación, toque de nuevo <b>Enviar invitación por Gmail</b>.`; } return; }
  S.mailConf=null; abrirGmail([p.email]); return marcarInvitados([p.email]); }
@@ -1459,6 +1480,7 @@ async function saveCfg(){
 }
 
 /* ---------- eventos ---------- */
+document.addEventListener("mousedown", e=>{ if (e.target.closest?.("[data-fmt]")) e.preventDefault(); });
 document.addEventListener("click", async e=>{
  const g = a => e.target.closest(`[${a}]`)?.getAttribute(a);
  let v;
@@ -1502,7 +1524,8 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-adel"))) { const [t,ai]=v.split("|"); if (!await ask(`Va a quitar el área "${S.ce[t][ai].nombre}" con sus ${S.ce[t][ai].items.length} elementos.\n\nSe aplica al tocar Guardar checklist.`,"Sí, quitar")) return; S.ce[t].splice(+ai,1); return render(); }
  if ((v=g("data-alum"))) { const [y,c]=v.split("|"); S.at=null; return openAlum(c,+y); }
  if ((v=g("data-invgm"))) { const G=invGrupos((S.profes||[]).filter(invPuede).filter(p=>invSel().has(p.email)).map(p=>p.email)), g2=G[+v]; if(!g2) return; const t=invTexto();
-  ventanaGmail(`https://mail.google.com/mail/?authuser=${encodeURIComponent(remSel().email)}&view=cm&fs=1&bcc=${encodeURIComponent(g2.join(","))}&su=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(t.cuerpo)}`); return marcarInvitados(g2); }
+  ventanaGmail(gmailUrl("bcc", g2, t)); return marcarInvitados(g2); }
+ if ((v=g("data-fmt"))) { $("#invCu")?.focus(); document.execCommand(v,false); const ed=$("#invCu"); if (ed) { S.invEd={asunto:$("#invAs").value, html:ed.innerHTML}; } return; }
  if ((v=g("data-remdel"))) { if (!S.isSuper) return; const L=[...(S.cfg.remitentes||[])], r=L[+v]; if (!r || !await ask(`¿Quitar ${r.email} de la lista de correos para enviar?`,"Sí, quitar")) return; L.splice(+v,1); try { await setDoc(doc(db,"config","app"),{remitentes:L},{merge:true}); S.cfg.remitentes=L; if (S.invFrom==r.email) S.invFrom=null; render(); } catch(e){ toast("No se pudo guardar: "+e.code); } return; }
  if ((v=g("data-vc"))) { const sl=$("#vc"+v); return verComo(sl.value); }
  if ((v=g("data-alopen"))) { S.alOpen = S.alOpen==v ? null : v; S.alScroll=v; return render(); }
@@ -1548,6 +1571,14 @@ async function act(v){
  if (v=="pvExit") return salirVerComo();
  if (v=="goInv") { if (S.isAdmin) { S.sub="inv"; LS.set("tc-sub","inv"); S.openP=null; return render(); } return go("inv"); }
  if (v=="invTodos"||v=="invPend") { S.invRe=false; const q=(S.qI||"").toLowerCase(), fil=S.isAdmin?(S.invC||""):miCicloInv(); if (v=="invPend") invSel().clear(); (S.profes||[]).filter(invPuede).filter(p=>!fil||ciclosProf(p).includes(fil)||!ciclosProf(p).length).filter(p=>(p.nombre+" "+p.email).toLowerCase().includes(q)).filter(p=>v=="invTodos"||!p.invitado).forEach(p=>invSel().add(p.email)); return render(); }
+ if (v=="invGuardaMio") { const d={asunto:$("#invAs").value, html:$("#invCu").innerHTML};
+  try { if (S.prof?.email && !S.isSuper) { await setDoc(doc(db,"profesores",S.prof.email),{invPlantilla:d},{merge:true}); S.prof.invPlantilla=d; } else { LS.set("tc-invmio",d); if (S.prof) S.prof.invPlantilla=d; }
+   S.invEd=clone(d); S.invBase="mio"; toast("Guardado como su texto ✓"); render(); } catch(e){ toast("No se pudo guardar: "+e.code); } return; }
+ if (v=="invGuardaTipo") { if (!S.isSuper) return; const d={asunto:$("#invAs").value, html:$("#invCu").innerHTML};
+  if (!await ask("Este texto quedará como correo tipo: todas las UTP lo verán como opción al enviar invitaciones (cada una puede seguir usando su propio texto guardado).","Sí, guardar","Correo tipo")) return;
+  try { await setDoc(doc(db,"config","app"),{plantillaInv:d},{merge:true}); S.cfg.plantillaInv=d; S.invEd=clone(d); S.invBase="tipo"; toast("Correo tipo guardado ✓"); render(); } catch(e){ toast("No se pudo guardar: "+e.code); } return; }
+ if (v=="invBorraTipo") { if (!S.isSuper || !await ask("¿Quitar el correo tipo? Las UTP dejarán de verlo como opción (su propio texto guardado se mantiene).","Sí, quitar")) return;
+  try { await setDoc(doc(db,"config","app"),{plantillaInv:null},{merge:true}); S.cfg.plantillaInv=null; if (S.invBase=="tipo") { S.invEd=null; S.invBase="orig"; } render(); } catch(e){ toast("No se pudo: "+e.code); } return; }
  if (v=="invTxtReset") { if (!await ask("¿Volver al texto original de la invitación? Se pierden los cambios que hizo al texto.","Sí, volver")) return; S.invEd=null; LS.set("tc-invtxt",null); return render(); }
  if (v=="invLimpia1") { const p=S.profes.find(x=>x.email==S.openP); if (!S.isSuper||!p) return; if (!await ask(`¿Quitar la marca "✓ Invitado" a ${p.nombre||p.email}? Volverá a aparecer como no invitado.`,"Sí, quitar la marca","Limpiar invitación")) return;
   try { await setDoc(doc(db,"profesores",p.email),{invitado:null},{merge:true}); p.invitado=null; toast("Marca quitada ✓"); render(); } catch(e){ toast("No se pudo: "+e.code); } return; }
@@ -1560,7 +1591,7 @@ async function act(v){
  if (v=="remAdd") { if (!S.isSuper) return; const em=($("#remMail").value||"").trim().toLowerCase(), nom=($("#remNom").value||"").trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast("Escriba un correo válido");
   const L=[...(S.cfg.remitentes||[])].filter(r=>r.email!=em); L.push({email:em,nombre:nom}); try { await setDoc(doc(db,"config","app"),{remitentes:L},{merge:true}); S.cfg.remitentes=L; S.invFrom=em; LS.set("tc-invfrom",em); toast("Correo agregado ✓"); render(); } catch(e){ toast("No se pudo guardar: "+e.code); } return; }
  if (v=="invCopiaM") { try { await navigator.clipboard.writeText([...invSel()].join(", ")); toast("Correos copiados ✓"); } catch(e){ toast("No se pudo copiar"); } return; }
- if (v=="invCopiaT") { const t=invTexto(); try { await navigator.clipboard.writeText(t.asunto+"\n\n"+t.cuerpo); toast("Mensaje copiado ✓"); } catch(e){ toast("No se pudo copiar"); } return; }
+ if (v=="invCopiaT") { const t=invTexto(); try { await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([t.html],{type:"text/html"}),"text/plain":new Blob([t.cuerpo],{type:"text/plain"})})]); toast("Mensaje copiado ✓"); } catch(e){ try { await navigator.clipboard.writeText(t.cuerpo); toast("Mensaje copiado ✓"); } catch(e2){ toast("No se pudo copiar"); } } return; }
  if (v=="newP") { S.openP="__new"; S.ed={nombre:"",email:"",cursos:[],jefe:"",asig:{}}; render(); return $("#eNom")?.focus(); }
  if (v=="delP") return delProf();
  if (v=="bulkC") return bulkCursos();
@@ -1603,7 +1634,7 @@ document.addEventListener("input", e=>{
  if (d.tp!==undefined) { S.ce.textos[+d.tp].para=e.target.value; const b=e.target.closest(".card")?.querySelector(".ordh b"); if (b) { b.nextElementSibling?.classList.contains("badge") && b.nextElementSibling.remove(); if (paraTxt(e.target.value)) b.insertAdjacentHTML("afterend",` <span class="badge">${paraTxt(e.target.value)}</span>`); } return; }
  if (d.th!==undefined) { S.ce.textos[+d.th].ayuda=e.target.value; return; }
  if (e.target.id=="qA") { S.qA=e.target.value; const pos=e.target.selectionStart; render(); const q=$("#qA"); q.focus(); q.setSelectionRange(pos,pos); return; }
- if (e.target.id=="invAs"||e.target.id=="invCu") { S.invEd={asunto:$("#invAs").value, cuerpo:$("#invCu").value}; LS.set("tc-invtxt",S.invEd); return; }
+ if (e.target.id=="invAs"||e.target.id=="invCu"||e.target.closest?.("#invCu")) { S.invEd={asunto:$("#invAs").value, html:$("#invCu").innerHTML}; return; }
  if (e.target.id=="qI") { S.qI=e.target.value; const pos=e.target.selectionStart; render(); const q=$("#qI"); q.focus(); q.setSelectionRange(pos,pos); return; }
  if (e.target.id=="qP") { S.qP=e.target.value; const pos=e.target.selectionStart; render(); const q=$("#qP"); q.focus(); q.setSelectionRange(pos,pos); }
 });
@@ -1635,6 +1666,7 @@ document.addEventListener("change", async e=>{
  if (t.id=="stSel") { S.stC=t.value; return render(); }
  if (t.id=="eUtp") { const l=$("#eUtpCL"); if (l) l.hidden=!t.checked; return; }
  if (t.id=="invC") { S.invC=t.value; return render(); }
+ if (t.id=="invBase") { const v2=t.value; S.invBase=v2; S.invEd = v2=="mio" ? clone(plantMia()) : v2=="tipo" ? clone(plantTipo()) : null; return render(); }
  if (t.id=="invFrom") { S.invFrom=t.value; LS.set("tc-invfrom",t.value); return render(); }
  if (t.id=="invRe") { S.invRe=t.checked; app.querySelectorAll("[data-invgm]").forEach(b=>b.disabled=!t.checked); return; }
  if (t.id=="hSel") { if(!t.value){ S.hcur=null; return render(); } return openHist(t.value); }
