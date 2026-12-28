@@ -331,7 +331,7 @@ async function go(v){
 }
 const misCursos = () => uniq([...(S.prof?.cursos||[]), ...jefeDe()]).filter(id=>S.cursos.some(c=>c.id==id)).sort((a,b)=>ord(a)-ord(b));
 const ord = id => S.cursos.find(c=>c.id==id)?.orden ?? 999;
-const normCfg = c => ({titulo:c.titulo||DEF.titulo, subtitulo:c.subtitulo??DEF.subtitulo, colegio:c.colegio??DEF.colegio, direccion:c.direccion??DEF.direccion, lema:c.lema??DEF.lema, logo:c.logo||"", anio:+c.anio||new Date().getFullYear(), anios:(c.anios&&c.anios.length?c.anios:[+c.anio||new Date().getFullYear()]).map(Number).sort(), f:c.f||[], d:c.d||[], textos:c.textos||[], asignaturas:(c.asignaturas&&c.asignaturas.length?c.asignaturas:DEF.asignaturas), ...normPer(c)});
+const normCfg = c => ({titulo:c.titulo||DEF.titulo, subtitulo:c.subtitulo??DEF.subtitulo, colegio:c.colegio??DEF.colegio, direccion:c.direccion??DEF.direccion, lema:c.lema??DEF.lema, logo:c.logo||"", anio:+c.anio||new Date().getFullYear(), anios:(c.anios&&c.anios.length?c.anios:[+c.anio||new Date().getFullYear()]).map(Number).sort(), f:c.f||[], d:c.d||[], textos:c.textos||[], asignaturas:uniq((c.asignaturas&&c.asignaturas.length?c.asignaturas:DEF.asignaturas).map(x=>/^matem[aá]ticas?$/i.test((x||"").trim())?"Matemática":x)), ...normPer(c)});
 function normPer(c){
  const ab = Array.isArray(c.abiertos) ? c.abiertos.map(String) : [String(c.periodo||"p1")];
  const ps=(c.periodos&&c.periodos.length?c.periodos:[{id:"p1",nombre:"Periodo 1"}]).map(p=>({id:String(p.id),nombre:p.nombre||"Periodo",abierto:ab.includes(String(p.id))}));
@@ -439,7 +439,7 @@ function chip(on, txt, attr, x){return `<button class="chip" ${attr} aria-presse
 function viewHome(){
  const cs = misCursos();
  app.innerHTML = `<h1 class="h">Hola, ${esc((S.prof.nombre||"").split(" ")[0]||"profesor")}</h1><p class="mut">Elija un curso para escribir lo que observa. Solo usted y el profesor jefe del curso pueden verlo.</p>${multiPer()?`<p style="margin:-4px 0 12px">${abiertos().length?`Periodo abierto: ${abiertos().map(p=>`<span class="badge">${esc(p.nombre)}</span>`).join(" ")}`:`<span class="badge">🔒 Periodos cerrados</span>`}</p>`:""}
- <div class="list">${cs.map(id=>`<button class="item" data-open="${esc(id)}"><span>${esc(cname(id))}</span>${jefeDe().includes(id)?'<span class="badge">Jefe</span>':""}</button>`).join("") || '<div class="card mut">Aún no tiene cursos asignados. Pida al administrador que se los asigne.</div>'}</div>`;
+ <div class="list">${cs.map(id=>`<button class="item" data-open="${esc(id)}"><span>${esc(cname(id))}${asigTxt(S.prof.asig?.[id])?`<small>${esc(asigTxt(S.prof.asig[id]))}</small>`:""}</span>${jefeDe().includes(id)?'<span class="badge">Jefe</span>':""}</button>`).join("") || '<div class="card mut">Aún no tiene cursos asignados. Pida al administrador que se los asigne.</div>'}</div>`;
 }
 
 /* ---------- profesor: escribir en un curso ---------- */
@@ -505,8 +505,8 @@ function resHTML(cid,y=ANIO()){
 async function loadRes(cid,y=ANIO()){ try { const q=await getDocs(query(collection(db,"resenas"),where("curso","==",cid),where("anio","==",y))); S.res[rk(y,cid)]=q.docs.map(d=>d.data()); } catch(e){ S.res[rk(y,cid)]=[]; } }
 function aggHTML(cid, ents, del, y=ANIO()){
  const c = S.cursos.find(x=>x.id==cid)||{}, asig = c.profes||[];
- const pend = asig.filter(p=>!ents.some(e=>e.email==p.email)).map(p=>p.nombre||p.email);
- let h = `<div class="card"><b>${ents.length} ${ents.length==1?"profesor ha":"profesores han"} respondido</b><p class="mut" style="margin:4px 0">${esc(ents.map(e=>e.nombre||e.email).join(", ")||"Nadie aún")}</p>${pend.length?`<p class="mut" style="margin:4px 0"><b>Pendientes:</b> ${esc(pend.join(", "))}</p>`:""}
+ const pend = asig.filter(p=>!ents.some(e=>e.email==p.email)).map(p=>(p.nombre||p.email)+(p.asig?.length?` (${asigTxt(p.asig)})`:""));
+ let h = `<div class="card"><b>${ents.length} ${ents.length==1?"profesor ha":"profesores han"} respondido</b><p class="mut" style="margin:4px 0">${esc(ents.map(e=>conAsig(cid,e.email,e.nombre||e.email)).join(", ")||"Nadie aún")}</p>${pend.length?`<p class="mut" style="margin:4px 0"><b>Pendientes:</b> ${esc(pend.join(", "))}</p>`:""}
  ${del&&ents.length?`<details><summary class="mut">Borrar respuestas</summary>${ents.map(e=>`<div class="row"><span style="flex:1">${esc(e.nombre||e.email)}</span><button class="btn red sm" data-delent="${esc(e._id)}">Borrar</button></div>`).join("")}</details>`:""}</div>`;
  for (const [t,tl] of [["f","Fortalezas"],["d","Debilidades"]]){
   h += `<h2 class="sec ${t}">${tl}</h2><div class="cols">`; let any=0;
@@ -918,7 +918,14 @@ function profEditor(p){
  <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="eUtp" ${ed.utp?"checked":""} style="width:22px;height:22px;accent-color:var(--main)"> Jefe UTP <span class="mut" style="font-weight:400">(ve todos los cursos)</span></label>
  <b>Cursos donde hace clases</b><p class="mut" style="margin:2px 0 8px">Toque para marcar o desmarcar.</p>
  <div class="chips">${S.cursos.map(c=>chip(ed.cursos.includes(c.id),c.nombre,`data-ec="${esc(c.id)}"`)).join("") || '<span class="mut">Primero crea los cursos.</span>'}</div>
+ <div id="eAsig">${edAsigHTML()}</div>
  <div class="row"><button class="btn" data-act="saveP">Guardar</button><button class="btn ghost" data-act="closeP">Cerrar</button>${p.nuevo?"":(MAIL_ON?'<button class="btn ghost" data-act="mailP">Reenviar correo de bienvenida</button>':"")+'<button class="btn red" data-act="delP">Eliminar</button>'}</div>${p.nuevo&&MAIL_ON?`<p class="mut" style="margin:8px 0 0">Al guardar, se le enviará un correo de bienvenida con el enlace a la plataforma.</p>`:""}</div>`;
+}
+function edAsigHTML(){
+ const ed=S.ed, cs=S.cursos.filter(c=>ed.cursos.includes(c.id)); if (!cs.length) return "";
+ const AS=uniq([...S.cfg.asignaturas.map(asigNorm), ...Object.values(ed.asig||{}).flat().map(asigNorm)]);
+ return `<b style="display:block;margin-top:14px">Asignaturas en cada curso</b><p class="mut" style="margin:2px 0 8px">Marque qué asignatura o asignaturas hace en cada curso. La lista de asignaturas se cambia en Checklist → Asignaturas.</p>
+ ${cs.map(c=>{const L=ed.asig?.[c.id]||[]; return `<details class="card" style="padding:8px 12px;margin:0 0 8px" ${L.length?"":"open"}><summary><b>${esc(c.nombre)}</b> <span class="mut">${L.length?esc(asigTxt(L)):"sin asignatura"}</span></summary><div class="chips" style="margin-top:8px">${AS.map(a=>chip(L.includes(a),a,`data-ea="${esc(c.id)}" data-an="${esc(a)}"`)).join("")}</div></details>`}).join("")}`;
 }
 function mxInit(){ S.mx={}; for (const p of S.profes) S.mx[p.email]={cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp}; S.mxCh=new Set(); S.mxN=0; }
 function mxSync(){ S.mxCh=new Set(); S.mxN=0;
@@ -947,7 +954,7 @@ async function saveMx(){
  if (out.length && !await ask(`Se quitarán estas asignaciones:\n\n• ${out.slice(0,10).join("\n• ")}${out.length>10?`\n…y ${out.length-10} más`:""}\n\nLo que ya escribieron se mantiene. ¿Guardar?`,"Sí, guardar")) return;
  const b=writeBatch(db);
  if (out.length) papel(b,"asignaciones",`Quitó asignaciones: ${out.slice(0,4).join(" / ")}${out.length>4?"…":""}`, S.profes.filter(p=>S.mxCh.has(p.email)).map(profDoc));
- for (const p of S.profes){ const m=S.mx[p.email]; if(!m) continue; p.cursos=m.cursos.filter(id=>S.cursos.some(c=>c.id==id)); p.jefeDe=m.jefe?[m.jefe]:[]; p.utp=!!m.utp; if (S.mxCh.has(p.email)) b.set(doc(db,"profesores",p.email),p); }
+ for (const p of S.profes){ const m=S.mx[p.email]; if(!m) continue; p.cursos=m.cursos.filter(id=>S.cursos.some(c=>c.id==id)); p.jefeDe=m.jefe?[m.jefe]:[]; p.utp=!!m.utp; p.asig=asigLimpia(p.asig, p.cursos); if (S.mxCh.has(p.email)) b.set(doc(db,"profesores",p.email),p); }
  syncCursos(b);
  try { await b.commit(); S.mxCh=new Set(); toast("Asignaciones guardadas ✓"); render(); } catch(e){ toast("Error al guardar: "+e.code); }
 }
@@ -988,13 +995,13 @@ async function newYear(){
  const c=clone(S.cfg); c.anio=n; c.anios=uniq([...c.anios,n]).sort(); c.periodos=c.periodos.map((p,i)=>({...p,abierto:i==0})); c.abiertos=[c.periodos[0].id]; delete c.periodo; S.pv=null; S.ep=null;
  const b=writeBatch(db); b.set(doc(db,"config","app"),c);
  if (!keep) papel(b,"asignaciones",`Comenzó ${n} borrando las asignaciones de ${ANIO()}`, S.profes.map(profDoc));
- if (!keep) for (const p of S.profes){ p.cursos=[]; p.jefeDe=[]; b.set(doc(db,"profesores",p.email),p); }
+ if (!keep) for (const p of S.profes){ p.cursos=[]; p.jefeDe=[]; p.asig={}; b.set(doc(db,"profesores",p.email),p); }
  S.cfg=c; S.ce=clone(c); syncCursos(b);
  try { await b.commit(); LS.set("tc-brand",{colegio:c.colegio,logo:c.logo,titulo:c.titulo,anio:c.anio}); toast("Año "+n+" iniciado ✓"); S.mx=null; render(); } catch(e){ toast("Error: "+e.code); }
 }
 function admCursos(){
  return `<div class="card"><h3>Agregar cursos</h3><p class="mut" style="margin-top:0">Uno por línea, en el orden en que quiere verlos.</p><textarea id="bulkC" placeholder="1° Básico A&#10;1° Básico B"></textarea><div class="row"><button class="btn" data-act="bulkC">Agregar cursos</button></div></div>
- <div class="olist">${S.cursos.map((c,i)=>`<div class="card" data-mk="c${c.id}"><div class="ordh"><span class="num">${i+1}</span><b>${esc(c.nombre)}</b><span class="ord"><button class="btn ghost sm" data-up="${i}" aria-label="Subir" ${i==0?"disabled":""}>↑</button><button class="btn ghost sm" data-up="${i+1}" aria-label="Bajar" ${i==S.cursos.length-1?"disabled":""}>↓</button></span></div><div class="row" style="margin:0"><input data-cn="${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre del curso"><button class="btn red sm" data-delc="${esc(c.id)}">Borrar</button></div><p class="mut" style="margin:8px 0 0">Jefe: ${esc(c.jefe?.nombre||"sin asignar")} · ${(c.profes||[]).length} profesores${(c.profes||[]).length?": "+esc(c.profes.map(p=>p.nombre||p.email).join(", ")):""}</p></div>`).join("") || '<p class="mut">Sin cursos todavía.</p>'}</div>`;
+ <div class="olist">${S.cursos.map((c,i)=>`<div class="card" data-mk="c${c.id}"><div class="ordh"><span class="num">${i+1}</span><b>${esc(c.nombre)}</b><span class="ord"><button class="btn ghost sm" data-up="${i}" aria-label="Subir" ${i==0?"disabled":""}>↑</button><button class="btn ghost sm" data-up="${i+1}" aria-label="Bajar" ${i==S.cursos.length-1?"disabled":""}>↓</button></span></div><div class="row" style="margin:0"><input data-cn="${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre del curso"><button class="btn red sm" data-delc="${esc(c.id)}">Borrar</button></div><p class="mut" style="margin:8px 0 0">Jefe: ${esc(c.jefe?.nombre||"sin asignar")} · ${(c.profes||[]).length} ${(c.profes||[]).length==1?"profesor":"profesores"}${(c.profes||[]).length?": "+esc(c.profes.map(p=>(p.nombre||p.email)+(p.asig?.length?` (${asigTxt(p.asig)})`:"")).join(", ")):""}</p></div>`).join("") || '<p class="mut">Sin cursos todavía.</p>'}</div>`;
 }
 function admCheck(){
  const T=S.ckT||"f";
@@ -1204,7 +1211,7 @@ function syncHist(b){ let n=0; for (const p of S.profes||[]) { const h=histDe(p)
 function syncCursos(b){
  syncHist(b);
  for (const c of S.cursos){
-  c.profes = S.profes.filter(p=>p.cursos.includes(c.id)||p.jefeDe.includes(c.id)).map(p=>({email:p.email,nombre:p.nombre||p.email}));
+  c.profes = S.profes.filter(p=>p.cursos.includes(c.id)||p.jefeDe.includes(c.id)).map(p=>({email:p.email,nombre:p.nombre||p.email,asig:p.asig?.[c.id]||[]}));
   const j = S.profes.find(p=>p.jefeDe.includes(c.id)); c.jefe = j?{email:j.email,nombre:j.nombre||j.email}:null;
   c.hist={...(c.hist||{}),[ANIO()]:c.jefe};
   b.set(doc(db,"cursos",c.id), {profes:c.profes, jefe:c.jefe, hist:{[ANIO()]:c.jefe}}, {merge:true});
@@ -1215,7 +1222,12 @@ const limpio = o => Array.isArray(o) ? o.map(limpio) : (o && o.constructor===Obj
 function papel(b, tipo, desc, docs){
  b.set(doc(collection(db,"papelera")), {tipo, desc, por:S.email, porNombre:S.prof?.nombre||S.email, fecha:serverTimestamp(), docs:docs.map(d=>({col:d.col, id:d.id, data:limpio(d.data)}))});
 }
-const profDoc = p => ({col:"profesores", id:p.email, data:{email:p.email,nombre:p.nombre||"",cursos:[...(p.cursos||[])],jefeDe:[...(p.jefeDe||[])],utp:!!p.utp}});
+const profDoc = p => ({col:"profesores", id:p.email, data:{email:p.email,nombre:p.nombre||"",cursos:[...(p.cursos||[])],jefeDe:[...(p.jefeDe||[])],utp:!!p.utp,asig:clone(p.asig||{})}});
+/* asignaturas que hace cada profesor en cada curso: p.asig = {cursoId:[...]} */
+const asigNorm = x => { const t=(x||"").trim(); return /^matem[aá]ticas?$/i.test(t) ? "Matemática" : t; };
+const asigLimpia = (asig,cursos) => { const o={}; for (const id of cursos||[]) { const L=uniq((asig?.[id]||[]).map(asigNorm).filter(Boolean)); if (L.length) o[id]=L; } return o; };
+const asigTxt = L => (L&&L.length) ? L.join(", ") : "";
+const conAsig = (cid,em,nom) => { const a=asigTxt((S.cursos.find(c=>c.id==cid)?.profes||[]).find(p=>p.email==em)?.asig); return nom + (a?` (${a})`:""); };
 async function commitChunks(ops){ for (let i=0;i<ops.length;i+=400){ const b=writeBatch(db); ops.slice(i,i+400).forEach(f=>f(b)); await b.commit(); } }
 
 const normC = x => x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[°º.]/g,"").replace(/\b(ano|de|del)\b/g,"").replace(/basic[oa]s?/g,"b").replace(/medi[oa]s?/g,"m").replace(/[^a-z0-9]/g,"");
@@ -1285,7 +1297,7 @@ async function saveProf(){
  if (!esNuevo) { const qc=(p.cursos||[]).filter(id=>!S.ed.cursos.includes(id)).map(cname), qj=(p.jefeDe||[]).filter(id=>id!=jefe).map(cname), parts=[]; if(qc.length) parts.push("Cursos: "+qc.join(", ")); if(qj.length) parts.push("Jefatura de "+qj.join(", ")); if(p.utp && !$("#eUtp")?.checked) parts.push("Perfil Jefe UTP");
   quitoAlgo = parts.join("; ");
   if (parts.length && !await ask(`A ${p.nombre||p.email} se le quitará:\n\n• ${parts.join("\n• ")}\n\nLo que ya escribió se mantiene. ¿Guardar?`,"Sí, guardar")) return; }
- p.nombre = $("#eNom").value.trim() || p.email; p.cursos = S.ed.cursos.filter(id=>S.cursos.some(c=>c.id==id)); p.jefeDe = jefe?[jefe]:[]; p.utp = !!$("#eUtp")?.checked;
+ p.nombre = $("#eNom").value.trim() || p.email; p.cursos = S.ed.cursos.filter(id=>S.cursos.some(c=>c.id==id)); p.jefeDe = jefe?[jefe]:[]; p.utp = !!$("#eUtp")?.checked; p.asig = asigLimpia(S.ed.asig, p.cursos);
  if (jefe) for (const o of S.profes) if (o!==p && o.jefeDe.includes(jefe)) { o.jefeDe = o.jefeDe.filter(x=>x!=jefe); b.set(doc(db,"profesores",o.email), o); }
  if (!esNuevo && (cambioMail || quitoAlgo)) papel(b, cambioMail?"profesor":"asignaciones", cambioMail?`Cambió el correo de ${p.nombre||cambioMail}: ${cambioMail} → ${($("#eMail").value||"").trim().toLowerCase()}`:`Quitó a ${p.nombre||p.email}: ${quitoAlgo}`, [p0]);
  if (cambioMail) { b.delete(doc(db,"profesores",cambioMail)); p.email=($("#eMail").value||"").trim().toLowerCase(); }
@@ -1391,10 +1403,12 @@ document.addEventListener("click", async e=>{
   if (!await ask(`¿Quitar "${arr[i]}"?`,"Sí, quitar")) return; arr.splice(i,1); render(); return queueSave(); }
  if ((v=g("data-addbtn"))) return addCustom(+v);
  if ((v=g("data-sub"))) { if (S.sub=="asig" && v!="asig" && S.mxCh?.size && !await ask("Tiene asignaciones sin guardar. ¿Salir sin guardar?")) return; S.sub=v; LS.set("tc-sub",v); S.openP=null; S.pe=null; if (v=="papelera") S.pap=undefined; if (v=="asig") mxInit(); if (["check","textos","memb"].includes(v)) S.ce=clone(S.cfg); return render(); }
- if ((v=g("data-openp"))) { const p=S.profes.find(x=>x.email==v); S.openP=v; S.ed={nombre:p.nombre||"",email:p.email,cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp}; render(); if (!ancho()) app.querySelector(".item.fold")?.scrollIntoView({block:"start"}); return; }
+ if ((v=g("data-openp"))) { const p=S.profes.find(x=>x.email==v); S.openP=v; S.ed={nombre:p.nombre||"",email:p.email,cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp,asig:clone(p.asig||{})}; render(); if (!ancho()) app.querySelector(".item.fold")?.scrollIntoView({block:"start"}); return; }
  if ((v=g("data-ec"))) { if ($("#eUtp")) S.ed.utp=$("#eUtp").checked; if ($("#eNom")) S.ed.nombre=$("#eNom").value; if ($("#eMail")) S.ed.email=$("#eMail").value; if ($("#eJefe")) S.ed.jefe=$("#eJefe").value;
   const a=S.ed.cursos, on=!a.includes(v); if(on) a.push(v); else a.splice(a.indexOf(v),1);
-  const c=e.target.closest(".chip"); c.setAttribute("aria-pressed",on); c.querySelector(".bx").textContent=on?"✓":""; return; }
+  const c=e.target.closest(".chip"); c.setAttribute("aria-pressed",on); c.querySelector(".bx").textContent=on?"✓":""; const ea=$("#eAsig"); if (ea) ea.innerHTML=edAsigHTML(); return; }
+ if ((v=g("data-ea"))) { const an=e.target.closest("[data-an]").dataset.an; S.ed.asig=S.ed.asig||{}; const L=S.ed.asig[v]=S.ed.asig[v]||[], on=!L.includes(an); if(on) L.push(an); else L.splice(L.indexOf(an),1);
+  const c=e.target.closest(".chip"); c.setAttribute("aria-pressed",on); c.querySelector(".bx").textContent=on?"✓":""; const sm=c.closest("details")?.querySelector("summary .mut"); if (sm) sm.textContent=L.length?asigTxt(L):"sin asignatura"; return; }
  if ((v=g("data-up"))) { const card=e.target.closest("[data-mk]"); return moveCurso(+v, card?.dataset.mk.slice(1)); }
  if ((v=g("data-delc"))) return delCurso(v);
  if ((v=g("data-restore"))) return restaurar(v);
@@ -1453,7 +1467,7 @@ async function act(v){
  if (v=="invAuto") return invAuto();
  if (v=="invCopiaM") { try { await navigator.clipboard.writeText([...invSel()].join(", ")); toast("Correos copiados ✓"); } catch(e){ toast("No se pudo copiar"); } return; }
  if (v=="invCopiaT") { const t=invTexto(); try { await navigator.clipboard.writeText(t.asunto+"\n\n"+t.cuerpo); toast("Mensaje copiado ✓"); } catch(e){ toast("No se pudo copiar"); } return; }
- if (v=="newP") { S.openP="__new"; S.ed={nombre:"",email:"",cursos:[],jefe:""}; render(); return $("#eNom")?.focus(); }
+ if (v=="newP") { S.openP="__new"; S.ed={nombre:"",email:"",cursos:[],jefe:"",asig:{}}; render(); return $("#eNom")?.focus(); }
  if (v=="delP") return delProf();
  if (v=="bulkC") return bulkCursos();
  if (v=="saveCfg") return saveCfg();
@@ -1487,7 +1501,7 @@ document.addEventListener("input", e=>{
  if (d.an) { const [t,ai]=d.an.split("|"); S.ce[t][ai].nombre=e.target.value; return; }
  if (d.ai) { const [t,ai]=d.ai.split("|"); S.ce[t][ai].items=e.target.value.split("\n"); return; }
  if (d.ct) { S.ce[d.ct]=e.target.value; return; }
- if (d.asig) { S.ce.asignaturas=uniq(e.target.value.split("\n").map(x=>x.trim()).filter(Boolean)); return; }
+ if (d.asig) { S.ce.asignaturas=uniq(e.target.value.split("\n").map(asigNorm).filter(Boolean)); return; }
  if (d.aln!==undefined) { S.al[+d.aln].n=e.target.value; return queueAlum(); }
  if (d.aldn!==undefined) { S.al[+d.aldn].dn=e.target.value; return queueAlum(); }
  if (d.alrn!==undefined) { S.al[+d.alrn].rn=e.target.value; return queueAlum(); }
