@@ -407,7 +407,7 @@ if (firebaseConfig.apiKey.startsWith("PEGAR")) {
 }
 
 async function onUser(u){
- if (!u) { Object.assign(S,{user:null,prof:null,isAdmin:false,isSuper:false,view:"login"}); return render(); }
+ if (!u) { Object.assign(S,{user:null,prof:null,isAdmin:false,isSuper:false,view:"login",preview:null,real:null}); return render(); }
  S.user = u; S.email = (u.email||"").toLowerCase(); S.view = "load"; render();
  S.isSuper = SUPER.includes(S.email); S.isAdmin = S.isSuper;
  if (!S.isSuper) { try { S.isAdmin = (await getDoc(doc(db,"admins",S.email))).exists(); } catch(e){} }
@@ -459,7 +459,7 @@ function nav(){
  const nm = S.prof?.nombre || S.user?.displayName || S.email || "";
  const ini = nm ? nm.split(/[\s@.]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join("") : "☰";
  $("#who").innerHTML = `<button class="umb" data-act="menu" aria-haspopup="true" aria-expanded="${!!S.menu}"><span class="av">${esc(ini)}</span>${nm?`<span class="nm">${esc(nm.split(" ")[0])}</span>`:'<span class="nm">Tema</span>'}</button>
- ${S.menu?`<div class="menu">${S.user?`<p><b>${esc(nm)}</b><br><span class="mut">${esc(S.email)}</span><br><span class="badge" style="display:inline-block;margin-top:6px;white-space:normal">${esc(rolTxt())}</span></p>`:""}<b style="font-size:14px">Apariencia</b><div class="seg">${[["system","Sistema"],["light","Claro"],["dark","Oscuro"]].map(([k,l])=>`<button data-tm="${k}" aria-pressed="${theme()==k}">${l}</button>`).join("")}</div>${S.user?'<button class="btn red out" data-act="out">Salir</button>':""}</div>`:""}`;
+ ${S.menu?`<div class="menu">${S.user?`<p><b>${esc(nm)}</b><br><span class="mut">${esc(S.email)}</span><br><span class="badge" style="display:inline-block;margin-top:6px;white-space:normal">${esc(rolTxt())}</span></p>`:""}<b style="font-size:14px">Apariencia</b><div class="seg">${[["system","Sistema"],["light","Claro"],["dark","Oscuro"]].map(([k,l])=>`<button data-tm="${k}" aria-pressed="${theme()==k}">${l}</button>`).join("")}</div>${!S.user?"":S.preview?`<p class="mut" style="font-size:13px;margin:10px 0 6px">Está en vista previa como <b>${esc(S.preview.nombre)}</b>. Su sesión sigue siendo la suya.</p><button class="btn out" data-act="pvExit">Salir de la vista previa</button>`:'<button class="btn red out" data-act="out">Salir</button>'}</div>`:""}`;
 }
 
 function render(){
@@ -912,7 +912,7 @@ function verComo(email){
  scrollTo(0,0); const first=tabs()[0]?.[0]; return go(first||"home");
 }
 function salirVerComo(){
- const r=S.real; if(!r) return;
+ const r=S.real; S.menu=false; if(!r) return;
  Object.assign(S,{email:r.email,isAdmin:r.isAdmin,isSuper:r.isSuper,prof:r.prof,sub:"vercomo",profes:r.profes,preview:null,real:null,res:{},alc:{},jcur:null,ucur:null,hcur:null,entry:null,entryRaw:null});
  scrollTo(0,0); return r.view=="vercomo" ? (S.view="vercomo", render()) : go("admin");
 }
