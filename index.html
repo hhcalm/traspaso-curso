@@ -623,6 +623,7 @@ async function openStats(){
   if (S.isAdmin||isUTP()) { S.sy=S.sy||ANIO(); const q=await getDocs(query(collection(db,"entradas"),where("anio","==",S.sy))); S.allRaw=q.docs.map(d=>d.data()); if (S.stC===undefined) S.stC=""; }
   else { S.sy=ANIO(); const js=jefeDe(); if(!js.includes(S.stC)) S.stC=js[0]; S.allRaw=(await Promise.all(js.map(c=>loadRaw(c)))).flat(); }
  } catch(e){ S.allRaw=[]; toast("No se pudieron cargar las estadísticas"); }
+ S.allRaw=(S.allRaw||[]).filter(e=>existeCurso(e.curso)); /* no se cuentan respuestas de cursos borrados (siguen guardadas) */
  S.allEnts=viewEnts(S.allRaw,PV());
  render();
 }
@@ -1390,6 +1391,7 @@ function syncCursos(b){
  }
 }
 /* ---------- quién ha respondido (solo administrador principal; solo lectura) ---------- */
+const existeCurso = id => S.cursos.some(c=>c.id==id);
 const nMarc = (e,t) => S.cfg[t].reduce((a,Ar)=>a+uniq([...(e.sel?.[t]?.[Ar.id]||[]),...(e.custom?.[t]?.[Ar.id]||[])]).length,0);
 const rIn = cid => !S.rC ? true : S.rC.startsWith("@") ? cicloDe(cid)==S.rC : cid==S.rC;
 const cnom = id => S.cursos.some(c=>c.id==id) ? cname(id) : `${id} (curso eliminado)`;
@@ -1412,10 +1414,10 @@ function respDetalle(e){
 function admResp(){
  const y=S.ry=S.ry||ANIO();
  if (S.rRaw===undefined || S.rY!==y) { S.rY=y; S.rRaw=null; cargaResp(); }
- const head=`<p class="mut" style="margin-top:0">Solo usted ve esta sección. Es de solo lectura: aquí no se borra ni se cambia nada. Usa los mismos datos que <b>Estadísticas</b> (mismo año, periodo y curso o ciclo), así que los totales coinciden.</p>
+ const head=`<p class="mut" style="margin-top:0">Solo usted ve esta sección. Es de solo lectura: aquí no se borra ni se cambia nada. Usa los mismos datos que <b>Estadísticas</b> (mismo año, periodo y curso o ciclo), así que los totales coinciden. No se cuentan respuestas de cursos borrados (siguen guardadas).</p>
  <div class="row" style="margin:0">${S.cfg.anios.length>1?yearSel("ryr",y):""}${perSel()}<label>Curso o ciclo<select id="rSel"><option value="">Todos los cursos</option><optgroup label="Por ciclo">${CICLOS.filter(([k])=>S.cursos.some(c=>cicloDe(c.id)==k)).map(([k,l])=>`<option value="${k}" ${S.rC==k?"selected":""}>${esc(l)}</option>`).join("")}</optgroup><optgroup label="Por curso">${S.cursos.map(c=>`<option value="${esc(c.id)}" ${S.rC==c.id?"selected":""}>${esc(c.nombre)}</option>`).join("")}</optgroup></select></label></div>`;
  if (!S.rRaw) return head+'<p class="mut">Cargando…</p>';
- const ents=viewEnts(S.rRaw,PV()).filter(e=>rIn(e.curso)).sort((a,b)=>(a.nombre||a.email).localeCompare(b.nombre||b.email)||ord(a.curso)-ord(b.curso));
+ const ents=viewEnts(S.rRaw,PV()).filter(e=>existeCurso(e.curso) && rIn(e.curso)).sort((a,b)=>(a.nombre||a.email).localeCompare(b.nombre||b.email)||ord(a.curso)-ord(b.curso));
  const N=ents.length, profsR=uniq(ents.map(e=>e.email)).length, cursosR=uniq(ents.map(e=>e.curso)).length, tf=ents.reduce((a,e)=>a+nMarc(e,"f"),0), td=ents.reduce((a,e)=>a+nMarc(e,"d"),0);
  const hecho=new Set(ents.map(e=>e.email+"|"+e.curso));
  const pend = y!=ANIO() ? [] : (S.profes||[]).map(p=>({p, cs:uniq([...(p.cursos||[]),...(p.jefeDe||[])]).filter(id=>S.cursos.some(c=>c.id==id) && rIn(id) && !hecho.has(p.email+"|"+id)).sort((a,b)=>ord(a)-ord(b))})).filter(x=>x.cs.length);
