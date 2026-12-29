@@ -159,7 +159,7 @@ fieldset[disabled]{opacity:.6}
 .kp span{font-size:13px;color:var(--mut);font-weight:700}
 table.stack{width:100%;border-collapse:collapse;font-size:14px}
 table.stack th,table.stack td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8.5em}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mut);font-weight:700}}
+@media(max-width:600px){table.stack thead{display:none}table.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}table.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8.5em}table.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mut);font-weight:700}table.stack td:first-child{padding-inline-start:0;font-size:15px}table.stack td:first-child::before{content:none}}
 .mxw{overflow:auto;max-height:68vh;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
 .mx{border-collapse:separate;border-spacing:0;font-size:14px}
 .mx th,.mx td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;text-align:center;background:var(--card)}
@@ -704,7 +704,7 @@ function viewStats(){
  <div class="card"><h3>Lo más y lo menos marcado</h3><p class="mut" style="margin:0 0 4px"><b>Más:</b> ${esc(rows.filter(r=>r.n).slice(0,3).map(r=>r.txt).join(" · ")||"—")}</p><p class="mut" style="margin:0"><b>Menos:</b> ${esc(rows.slice(-3).reverse().map(r=>r.txt).join(" · "))}</p></div>`;
  if (!S.stC && all) {
   const per=S.cursos.map(c=>{const es=ents.filter(e=>e.curso==c.id), top=k=>es.length?statsCalc(es,k)[0]:null, tf=top("f"), td=top("d");return {c,n:es.length,tf,td}}).filter(x=>x.n);
-  h+=`<div class="card"><h3>Por curso</h3><table class="stack"><thead><tr><th>Curso</th><th>Resp.</th><th>Fortaleza principal</th><th>Debilidad principal</th></tr></thead><tbody>${per.map(x=>`<tr><td><b>${esc(x.c.nombre)}</b></td><td>${x.n}</td><td>${x.tf?.n?esc(x.tf.txt):"—"}</td><td>${x.td?.n?esc(x.td.txt):"—"}</td></tr>`).join("")}</tbody></table></div>`;
+  h+=`<div class="card"><h3>Por curso</h3><table class="stack"><thead><tr><th>Curso</th><th>Respuestas</th><th>Fortaleza principal</th><th>Debilidad principal</th></tr></thead><tbody>${per.map(x=>`<tr><td><b>${esc(x.c.nombre)}</b></td><td>${x.n}</td><td>${x.tf?.n?`${esc(x.tf.txt)} <span class="mut" style="white-space:nowrap">(${x.tf.n} de ${x.n})</span>`:"—"}</td><td>${x.td?.n?`${esc(x.td.txt)} <span class="mut" style="white-space:nowrap">(${x.td.n} de ${x.n})</span>`:"—"}</td></tr>`).join("")}</tbody></table></div>`;
  }
  app.innerHTML=h+`</div></div>`;
 }
