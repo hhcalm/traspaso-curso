@@ -465,6 +465,8 @@ function nav(){
 
 function render(){
  cerrarPostit();
+ /* al cambiar de pestaña o de sección, "Quién ha respondido" vuelve a quedar todo plegado */
+ const loc=S.view+"|"+S.sub; if (S._loc!==loc) { S._loc=loc; S.rShow={}; S.rProf={}; S.rOpen=null; }
  nav();
  const v = S.view;
  if (v=="load") app.innerHTML = `<p class="mut">Cargando…</p>`;
@@ -1499,11 +1501,11 @@ function admResp(){
  return head+`<div class="kp">${[[N,N==1?"respuesta":"respuestas"],[profsR,profsR==1?"profesor":"profesores"],[cursosR,cursosR==1?"curso":"cursos"],[tf,"fortalezas marcadas"],[td,"debilidades marcadas"]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>
  ${tog("R",`Han respondido (${profsR} ${profsR==1?"profesor":"profesores"})`)}
  ${!S.rShow?.R?"":N?profGrupos(ents).map(([em,es])=>{ const abP=!!S.rProf?.[em], f=es.reduce((a,e)=>a+nMarc(e,"f"),0), d=es.reduce((a,e)=>a+nMarc(e,"d"),0);
-  return `<div class="card" style="margin:0 0 8px"><button class="rprof" data-rprof="${esc(em)}" aria-expanded="${abP}"><span class="rtf">${abP?"▾":"▸"}</span><span style="flex:1;min-width:0"><b>${esc(es[0].nombre||em)}</b><br><small class="mut">${es.length} ${es.length==1?"curso":"cursos"}: ${esc(es.map(e=>cnom(e.curso)).join(", "))}</small><span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="badge" style="background:#1e7d3a">${f} ${f==1?"fortaleza":"fortalezas"}</span><span class="badge" style="background:#b3261e">${d} ${d==1?"debilidad":"debilidades"}</span><small class="mut" style="align-self:center">en total</small></span></span></button>
+  return `<div class="card" style="margin:0 0 8px" id="rp-${esc(em).replace(/[^a-z0-9]/gi,"_")}"><button class="rprof" data-rprof="${esc(em)}" aria-expanded="${abP}"><span class="rtf">${abP?"▾":"▸"}</span><span style="flex:1;min-width:0"><b>${esc(es[0].nombre||em)}</b><br><small class="mut">${es.length} ${es.length==1?"curso":"cursos"}: ${esc(es.map(e=>cnom(e.curso)).join(", "))}</small><span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="badge" style="background:#1e7d3a">${f} ${f==1?"fortaleza":"fortalezas"}</span><span class="badge" style="background:#b3261e">${d} ${d==1?"debilidad":"debilidades"}</span><small class="mut" style="align-self:center">en total</small></span></span></button>
   ${abP?`<small class="mut" style="display:block;margin:6px 0 2px">${esc(em)}</small>${es.map(e=>{ const id=e._id, ab=S.rOpen==id; return `<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px"><div class="row" style="margin:0;align-items:center;justify-content:space-between"><div style="flex:1;min-width:160px"><b>${esc(cnom(e.curso))}</b><br><small class="mut">última vez: ${fechaHora(e.updatedAt)}</small></div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="badge" style="background:#1e7d3a">${nMarc(e,"f")} ${nMarc(e,"f")==1?"fortaleza":"fortalezas"}</span><span class="badge" style="background:#b3261e">${nMarc(e,"d")} ${nMarc(e,"d")==1?"debilidad":"debilidades"}</span><button class="btn ghost sm" data-ropen="${esc(id)}" aria-expanded="${ab}">${ab?"Ocultar respuesta":"Ver respuesta completa"}</button></div></div>
   ${ab?`<div style="margin-top:10px;padding-top:6px">${respDetalle(e)}
-  <details class="peligro"><summary>Opciones avanzadas</summary><p class="mut" style="margin:6px 0">Borrar elimina esta respuesta completa (checklist, comentarios y notas) de <b>${esc(e.nombre||e.email)}</b> en <b>${esc(cnom(e.curso))}</b>. Se pide confirmar dos veces y queda una copia en la Papelera.</p><button class="btn red sm" data-delres="${esc(id)}">Borrar esta respuesta…</button></details></div>`:""}</div>`; }).join("")}`:""}</div>`; }).join(""):'<div class="card mut">Nadie ha respondido todavía con estos filtros.</div>'}
+  <details class="peligro"><summary>Opciones avanzadas</summary><p class="mut" style="margin:6px 0">Borrar elimina esta respuesta completa (checklist, comentarios y notas) de <b>${esc(e.nombre||e.email)}</b> en <b>${esc(cnom(e.curso))}</b>. Se pide confirmar dos veces y queda una copia en la Papelera.</p><button class="btn red sm" data-delres="${esc(id)}">Borrar esta respuesta…</button></details></div>`:""}</div>`; }).join("")}<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px"><button class="btn ghost sm" data-rprof="${esc(em)}" data-rfin="1">▴ Plegar a ${esc(es[0].nombre||em)}</button></div>`:""}</div>`; }).join(""):'<div class="card mut">Nadie ha respondido todavía con estos filtros.</div>'}
  ${tog("P",`Aún no responden (${y!=ANIO()?"—":nPend})`)}
  ${!S.rShow?.P?"":y!=ANIO()?'<p class="mut">La lista de pendientes solo se calcula para el año actual, porque depende de las asignaciones de cursos de este año.</p>':pend.length?`<div class="card">${pend.map(x=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(x.p.nombre||x.p.email)}</b>${x.p.invitado?' <small class="badge">✓ Invitado</small>':' <small class="mut">(no invitado)</small>'}<br><small class="mut">Falta: ${esc(x.cs.map(cname).join(", "))}</small></div>`).join("")}</div>`:'<div class="card mut">Todos los profesores asignados ya respondieron. 🎉</div>'}`;
 }
@@ -1739,7 +1741,9 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-amv"))) { const [t,ai,d]=v.split("|"), i=+ai, j=i+ +d, L=S.ce[t]; if (j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; render(); return flash("a"+t+j); }
  if ((v=g("data-tdel"))) { if (!await ask(`Va a quitar la sección "${S.ce.textos[v].titulo}".\n\nLo que los profesores escribieron ahí dejará de mostrarse en los informes. Se aplica al tocar Guardar.`,"Sí, quitar")) return; S.ce.textos.splice(+v,1); return render(); }
  if ((v=g("data-tmv"))) { const [a,d]=v.split("|").map(Number), j=a+d, L=S.ce.textos; if (j<0||j>=L.length) return; [L[a],L[j]]=[L[j],L[a]]; render(); return flash("t"+j); }
- if ((v=g("data-rprof"))) { S.rProf=S.rProf||{}; S.rProf[v]=!S.rProf[v]; render(); return; }
+ if ((v=g("data-rprof"))) { const fin=g("data-rfin"); S.rProf=S.rProf||{}; S.rProf[v]=!S.rProf[v]; render();
+  if (fin) document.getElementById("rp-"+v.replace(/[^a-z0-9]/gi,"_"))?.scrollIntoView({block:"start",behavior:"smooth"}); /* plegado desde abajo: vuelve al nombre del profesor */
+  return; }
  if ((v=g("data-rtog"))) { S.rShow=S.rShow||{}; S.rShow[v]=!S.rShow[v]; render(); return; }
  if ((v=g("data-delres"))) {
   if (!S.isSuper || S.preview) return;
