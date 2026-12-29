@@ -756,7 +756,7 @@ function permBox(k){
  if (tienePerm(k)) return `<div class="card" style="border-color:#1e7d3a"><b style="color:#1e7d3a">✓ Tiene permiso para editar ${PK[k]}</b><p class="mut" style="margin:4px 0 0">El permiso se termina cuando apriete <b>Guardar</b>. Si necesita volver a editar, tendrá que pedirlo de nuevo.</p></div>`;
  const pend=S.prof?.pideEd?.[k];
  if (pend) return `<div class="card"><b>⏳ Solicitud enviada</b><p class="mut" style="margin:4px 0 8px">Pidió permiso para editar ${PK[k]} el ${fechaHora(pend.fecha)}. Cuando el administrador lo apruebe, aquí aparecerá el editor.</p><div class="row" style="margin:0"><button class="btn ghost sm" data-act="permRevisar">Revisar si ya tengo permiso</button><button class="btn ghost sm" data-pidecancel="${k}">Cancelar solicitud</button></div></div>`;
- return `<div class="card"><p class="mut" style="margin:0 0 8px">Solo lectura, porque el llenado ya está en curso.</p><button class="btn" data-pide="${k}">Pedir permiso</button></div>`;
+ return `<div class="card"><p class="mut" style="margin:0 0 8px">Solo lectura, porque el llenado ya está en curso. Solicite permiso para editar.</p><button class="btn" data-pide="${k}">Pedir permiso</button></div>`;
 }
 function verCheckRO(){
  const T=S.ckT||"f";
