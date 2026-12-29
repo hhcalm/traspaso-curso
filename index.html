@@ -377,12 +377,12 @@ async function go(v){
  if (v=="inv") return openInv();
  if (v=="vercomo") { if (S.preview) return go(tabs()[0]?.[0]||"home"); return openInv("vercomo"); }
  if (v=="resp") { S.rRaw=undefined; S.view="resp"; return render(); }
- if (v=="utptx") { S.ce=clone(S.cfg); S.view="utptx"; return render(); } if (v=="hist") { S.view="hist"; return render(); } if (v=="utp") { S.view="utp"; S.ucur=null; return render(); }
+ if (v=="utptx") { S.view="utptx"; app.innerHTML='<p class="mut">Cargando…</p>'; await recargaCfg(); S.ce=clone(S.cfg); return render(); } if (v=="hist") { S.view="hist"; return render(); } if (v=="utp") { S.view="utp"; S.ucur=null; return render(); }
  S.view=v; render();
 }
 const misCursos = () => uniq([...(S.prof?.cursos||[]), ...jefeDe()]).filter(id=>S.cursos.some(c=>c.id==id)).sort((a,b)=>ord(a)-ord(b));
 const ord = id => S.cursos.find(c=>c.id==id)?.orden ?? 999;
-const normCfg = c => ({titulo:c.titulo||DEF.titulo, subtitulo:c.subtitulo??DEF.subtitulo, colegio:c.colegio??DEF.colegio, direccion:c.direccion??DEF.direccion, lema:c.lema??DEF.lema, logo:c.logo||"", anio:+c.anio||new Date().getFullYear(), anios:(c.anios&&c.anios.length?c.anios:[+c.anio||new Date().getFullYear()]).map(Number).sort(), f:c.f||[], d:c.d||[], textos:c.textos||[], remitentes:Array.isArray(c.remitentes)?c.remitentes:[], plantillaInv:c.plantillaInv||null, asignaturas:uniq((c.asignaturas&&c.asignaturas.length?c.asignaturas:DEF.asignaturas).map(x=>/^matem[aá]ticas?$/i.test((x||"").trim())?"Matemática":x)), ...normPer(c)});
+const normCfg = c => ({titulo:c.titulo||DEF.titulo, subtitulo:c.subtitulo??DEF.subtitulo, colegio:c.colegio??DEF.colegio, direccion:c.direccion??DEF.direccion, lema:c.lema??DEF.lema, logo:c.logo||"", anio:+c.anio||new Date().getFullYear(), anios:(c.anios&&c.anios.length?c.anios:[+c.anio||new Date().getFullYear()]).map(Number).sort(), f:c.f||[], d:c.d||[], textos:c.textos||[], remitentes:Array.isArray(c.remitentes)?c.remitentes:[], plantillaInv:c.plantillaInv||null, permEd:{check:[...(c.permEd?.check||[])], tx:[...(c.permEd?.tx||[])]}, asignaturas:uniq((c.asignaturas&&c.asignaturas.length?c.asignaturas:DEF.asignaturas).map(x=>/^matem[aá]ticas?$/i.test((x||"").trim())?"Matemática":x)), ...normPer(c)});
 function normPer(c){
  const ab = Array.isArray(c.abiertos) ? c.abiertos.map(String) : [String(c.periodo||"p1")];
  const ps=(c.periodos&&c.periodos.length?c.periodos:[{id:"p1",nombre:"Periodo 1"}]).map(p=>({id:String(p.id),nombre:p.nombre||"Periodo",abierto:ab.includes(String(p.id))}));
@@ -422,7 +422,7 @@ async function onUser(u){
  const first = tabs()[0]?.[0];
  if (!first) { S.view="home"; return render(); }
  const last = LS.get("tc-view"), sub = LS.get("tc-sub");
- if (sub && SUBS.some(([k])=>k==sub) && (!["papelera","resp"].includes(sub)||S.isSuper)) S.sub = sub;
+ if (sub && SUBS.some(([k])=>k==sub) && (!["papelera","resp","permisos"].includes(sub)||S.isSuper)) S.sub = sub;
  return go(tabs().some(([k])=>k==last) ? last : first);
 }
 
@@ -749,20 +749,74 @@ function viewHist(){
 }
 
 /* ---------- UTP: secciones de texto ---------- */
+/* Secciones para UTP: checklist y secciones de texto en modo lectura; para editar hay que pedir permiso al administrador principal.
+   El permiso es por separado para cada uno y se termina al guardar. */
+const PK={check:"el checklist",tx:"las secciones de texto"};
+function permBox(k){
+ if (tienePerm(k)) return `<div class="card" style="border-color:#1e7d3a"><b style="color:#1e7d3a">✓ Tiene permiso para editar ${PK[k]}</b><p class="mut" style="margin:4px 0 0">El permiso se termina cuando apriete <b>Guardar</b>. Si necesita volver a editar, tendrá que pedirlo de nuevo.</p></div>`;
+ const pend=S.prof?.pideEd?.[k];
+ if (pend) return `<div class="card"><b>⏳ Solicitud enviada</b><p class="mut" style="margin:4px 0 8px">Pidió permiso para editar ${PK[k]} el ${fechaHora(pend.fecha)}. Cuando el administrador lo apruebe, aquí aparecerá el editor.</p><div class="row" style="margin:0"><button class="btn ghost sm" data-act="permRevisar">Revisar si ya tengo permiso</button><button class="btn ghost sm" data-pidecancel="${k}">Cancelar solicitud</button></div></div>`;
+ return `<div class="card"><p class="mut" style="margin:0 0 8px">Como el llenado ya está en curso, ${PK[k]} ${k=="tx"?"se pueden":"se puede"} ver, pero no cambiar. Si necesita editar, pida permiso al administrador.</p><button class="btn" data-pide="${k}">Pedir permiso para editar ${PK[k]}</button></div>`;
+}
+function verCheckRO(){
+ const T=S.ckT||"f";
+ const tb=`<div class="tabs">${[["f","Fortalezas"],["d","Debilidades"],["as","Asignaturas"]].map(([k,l])=>`<button data-ckt="${k}" class="${k}" aria-selected="${T==k}">${l}</button>`).join("")}</div>`;
+ if (T=="as") return tb+`<div class="card"><h3 style="margin-top:0">Asignaturas</h3><ul style="margin:0">${S.cfg.asignaturas.map(a=>`<li>${esc(a)}</li>`).join("")}</ul></div>`;
+ return tb+`<h2 class="sec ${T}">${T=="f"?"Fortalezas":"Debilidades"}</h2>${S.cfg[T].map((Ar,i)=>`<div class="card"><b>${i+1}. ${esc(Ar.nombre)}</b><ul style="margin:6px 0 0">${Ar.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}`;
+}
+function verTxRO(){
+ return `<h2 class="sec">Secciones para escribir</h2><p class="mut">Aparecen en la pestaña Notas de cada curso.</p>${S.cfg.textos.map((T,i)=>`<div class="card"><b>${i+1}. ${esc(T.titulo)}</b>${paraTxt(T.para)?` <span class="badge">${paraTxt(T.para)}</span>`:""}${T.ayuda?`<p class="mut" style="margin:4px 0 0">${esc(T.ayuda)}</p>`:""}</div>`).join("")||'<p class="mut">No hay secciones.</p>'}`;
+}
 function viewUtpTx(){
+ const k=S.uxT||"check";
  if (!S.ce) S.ce=clone(S.cfg);
- app.innerHTML = `<h1 class="h">Secciones de texto</h1><p class="mut" style="margin-top:0">Son las preguntas que los profesores responden por escrito en cada curso (pestaña Notas). Puede cambiarlas, agregar o quitar. Lo que ya escribieron los profesores no se borra.</p>` + textosLista("saveTx");
+ let h=`<h1 class="h">Secciones</h1><div class="sub">${[["check","Checklist"],["tx","Secciones de texto"]].map(([x,l])=>`<button data-uxt="${x}" aria-selected="${k==x}">${l}</button>`).join("")}</div>`+permBox(k);
+ if (k=="check") h += tienePerm("check") ? admCheck("saveChkU") : verCheckRO();
+ else h += tienePerm("tx") ? `<p class="mut">Son las preguntas que los profesores responden por escrito en cada curso (pestaña Notas). Lo que ya escribieron los profesores no se borra.</p>`+textosLista("saveTx") : verTxRO();
+ app.innerHTML=h;
+}
+/* administrador principal: solicitudes y permisos de edición de UTP */
+const nSolPerm=()=>(S.profes||[]).filter(p=>p.utp).reduce((a,p)=>a+["check","tx"].filter(k=>p.pideEd?.[k]&&!(S.cfg.permEd?.[k]||[]).includes(p.email)).length,0);
+function admPermisos(){
+ const utps=(S.profes||[]).filter(p=>p.utp);
+ const sol=[]; for (const p of utps) for (const k of ["check","tx"]) if (p.pideEd?.[k] && !(S.cfg.permEd?.[k]||[]).includes(p.email)) sol.push({p,k,f:p.pideEd[k].fecha});
+ const act=[]; for (const k of ["check","tx"]) for (const em of S.cfg.permEd?.[k]||[]) act.push({k,em,p:utps.find(x=>x.email==em)});
+ const kn={check:"Checklist",tx:"Secciones de texto"};
+ return `<p class="mut" style="margin-top:0">Los jefes de UTP pueden ver el checklist y las secciones de texto, pero para cambiarlos tienen que pedirle permiso. Cada permiso es por separado y sirve para <b>un solo guardado</b>: al apretar Guardar, se termina.</p>
+ <h2 class="sec">Solicitudes pendientes (${sol.length})</h2>${sol.length?sol.map(x=>`<div class="card"><b>${esc(x.p.nombre||x.p.email)}</b> pide editar <b>${kn[x.k]}</b><br><small class="mut">${esc(x.p.email)} · ${fechaHora(x.f)}</small><div class="row"><button class="btn" data-permok="${esc(x.p.email)}|${x.k}">Dar permiso</button><button class="btn ghost" data-permno="${esc(x.p.email)}|${x.k}">Rechazar</button></div></div>`).join(""):'<div class="card mut">No hay solicitudes.</div>'}
+ <h2 class="sec">Permisos activos (${act.length})</h2>${act.length?act.map(x=>`<div class="card"><b>${esc(x.p?.nombre||x.em)}</b> puede editar <b>${kn[x.k]}</b> <small class="mut">(hasta que guarde)</small><div class="row"><button class="btn red sm" data-permquit="${esc(x.em)}|${x.k}">Quitar permiso</button></div></div>`).join(""):'<div class="card mut">Nadie tiene permiso de edición en este momento.</div>'}
+ <div class="row"><button class="btn ghost sm" data-act="permRecarga">Actualizar</button></div>`;
+}
+/* quita al UTP de la lista de permisos (el permiso se usa una sola vez) */
+const permSin = k => ({...S.cfg.permEd, [k]:(S.cfg.permEd?.[k]||[]).filter(e=>e!=S.email)});
+async function recargaCfg(){ try { const c=await getDoc(doc(db,"config","app")); if (c.exists()) { S.cfg=normCfg(c.data()); S.ce=clone(S.cfg); } const p=await getDoc(doc(db,"profesores",S.email)); if (p.exists() && S.prof) S.prof.pideEd=p.data().pideEd||{}; } catch(e){} }
+async function saveChkU(){
+ if (!tienePerm("check")) return toast("Ya no tiene permiso para editar el checklist");
+ const c={...S.cfg, f:S.ce.f, d:S.ce.d, asignaturas:uniq(S.ce.asignaturas.map(x=>x.trim()).filter(Boolean))};
+ for (const t of ["f","d"]) c[t] = c[t].map(Ar=>({...Ar, nombre:Ar.nombre.trim()||"Sin nombre", items:uniq(Ar.items.map(s=>s.trim()).filter(Boolean))}));
+ const out=[]; for (const t of ["f","d"]) for (const A0 of S.cfg[t]||[]) { const A1=c[t].find(a=>a.id==A0.id); if(!A1){ out.push(`Área "${A0.nombre}"`); continue; } for (const x of A0.items) if(!A1.items.includes(x)) out.push(`"${x}" (${A1.nombre})`); }
+ if (out.length && !await ask(`Al guardar se quitará:\n\n• ${out.slice(0,12).join("\n• ")}${out.length>12?`\n…y ${out.length-12} más`:""}\n\nLas marcas que los profesores ya hicieron en esos elementos dejarán de contarse. ¿Guardar de todos modos?`,"Sí, guardar")) return;
+ const cam=cambiosCfg(S.cfg,c), pe=permSin("check");
+ if (!cam.length && JSON.stringify(c.asignaturas)==JSON.stringify(S.cfg.asignaturas)) return toast("No hay cambios");
+ if (!await ask("Al guardar se termina su permiso para editar el checklist. Si después necesita cambiar algo más, tendrá que pedirlo de nuevo.","Guardar y terminar")) return;
+ try { const b=writeBatch(db);
+  papel(b,"config",`Cambió el checklist (UTP${cam.length?": "+cam.slice(0,5).join("; ")+(cam.length>5?"…":""):""})`,[{col:"config",id:"app",data:{f:S.cfg.f,d:S.cfg.d,asignaturas:S.cfg.asignaturas}}]);
+  b.set(doc(db,"config","app"),{f:c.f,d:c.d,asignaturas:c.asignaturas,permEd:pe},{merge:true}); await b.commit();
+  S.cfg={...c,permEd:pe}; S.ce=clone(S.cfg); toast("Checklist guardado ✓ Su permiso terminó."); render(); }
+ catch(e){ toast("No se pudo guardar: "+(e.code||e.message)); }
 }
 async function saveTx(){
+ if (!tienePerm("tx")) return toast("Ya no tiene permiso para editar las secciones de texto");
  const textos = S.ce.textos.map(T=>({...T, titulo:(T.titulo||"").trim()||"Sin título", ayuda:T.ayuda||""}));
  const quit = S.cfg.textos.filter(T=>!textos.some(x=>x.id==T.id));
  if (quit.length && !await ask(`Al guardar se quitará:\n\n• ${quit.map(T=>`Sección "${T.titulo}"`).join("\n• ")}\n\nLo que los profesores escribieron ahí dejará de mostrarse en los informes. ¿Guardar de todos modos?`,"Sí, guardar")) return;
  const cam = cambiosCfg(S.cfg, {...S.cfg, textos});
  if (!cam.length) return toast("No hay cambios");
+ if (!await ask("Al guardar se termina su permiso para editar las secciones de texto. Si después necesita cambiar algo más, tendrá que pedirlo de nuevo.","Guardar y terminar")) return;
  try { const b=writeBatch(db);
-  papel(b,"config",`Cambió las secciones de texto: ${cam.slice(0,5).join("; ")}${cam.length>5?"…":""}`,[{col:"config",id:"app",data:{textos:S.cfg.textos}}]);
-  b.set(doc(db,"config","app"),{textos},{merge:true}); await b.commit();
-  S.cfg.textos=textos; S.ce=clone(S.cfg); toast("Guardado ✓"); render();
+  papel(b,"config",`Cambió las secciones de texto (UTP): ${cam.slice(0,5).join("; ")}${cam.length>5?"…":""}`,[{col:"config",id:"app",data:{textos:S.cfg.textos}}]);
+  const pe=permSin("tx"); b.set(doc(db,"config","app"),{textos,permEd:pe},{merge:true}); await b.commit(); S.cfg.permEd=pe;
+  S.cfg.textos=textos; S.ce=clone(S.cfg); toast("Guardado ✓ Su permiso terminó."); render();
  } catch(e){ toast("Error al guardar: "+e.code); }
 }
 
@@ -1035,9 +1089,9 @@ async function openAdmin(){
  S.ce = clone(S.cfg); S.mx=null;
  try { const b=writeBatch(db); if (syncHist(b)) await b.commit(); } catch(e){}
 }
-const SUBS = [["anio","Año escolar"],["prof","Profesores"],["asig","Asignar cursos"],["cursos","Cursos"],["check","Checklist"],["textos","Secciones de texto"],["memb","Membrete"],["ver","Ver cursos"],["resp","Quién ha respondido"],["inv","Invitaciones"],["vercomo","Ver como…"],["admins","Administradores"],["papelera","Papelera y respaldo"]];
+const SUBS = [["anio","Año escolar"],["prof","Profesores"],["asig","Asignar cursos"],["cursos","Cursos"],["check","Checklist"],["textos","Secciones de texto"],["memb","Membrete"],["ver","Ver cursos"],["resp","Quién ha respondido"],["permisos","Permisos UTP"],["inv","Invitaciones"],["vercomo","Ver como…"],["admins","Administradores"],["papelera","Papelera y respaldo"]];
 function viewAdmin(){
- let h = `<h1 class="h">Administración</h1><div class="sub">${SUBS.filter(([k])=>!["papelera","resp"].includes(k)||S.isSuper).map(([k,l])=>`<button data-sub="${k}" aria-selected="${S.sub==k}">${l}</button>`).join("")}</div>`;
+ let h = `<h1 class="h">Administración</h1><div class="sub">${SUBS.filter(([k])=>!["papelera","resp","permisos"].includes(k)||S.isSuper).map(([k,l])=>`<button data-sub="${k}" aria-selected="${S.sub==k}">${l}${k=="permisos"&&nSolPerm()?` <span class="badge" style="background:#b3261e">${nSolPerm()}</span>`:""}</button>`).join("")}</div>`;
  const s = S.sub;
  if (s=="anio") h += admAnio();
  if (s=="prof") h += admProf();
@@ -1050,6 +1104,7 @@ function viewAdmin(){
  if (s=="admins") h += admAdmins();
  if (s=="papelera" && S.isSuper) h += admPapelera();
  if (s=="resp" && S.isSuper) h += admResp();
+ if (s=="permisos" && S.isSuper) h += admPermisos();
  if (s=="inv") h += invHTML();
  if (s=="vercomo") h += verComoHTML();
  app.innerHTML = h;
@@ -1155,7 +1210,7 @@ async function newYear(){
  const n=nextY(), keep=document.querySelector('input[name=keep]:checked')?.value=="1";
  if (!await ask(`¿Comenzar el año escolar ${n}? ${keep?"Se mantienen las asignaciones actuales.":"Se borran las asignaciones de cursos y jefaturas (profesores y cursos se mantienen)."}`, keep?"Sí, comenzar":"Sí, comenzar y borrar", keep?"Nuevo año":"⚠️ Atención")) return;
  const c=clone(S.cfg); c.anio=n; c.anios=uniq([...c.anios,n]).sort(); c.periodos=c.periodos.map((p,i)=>({...p,abierto:i==0})); c.abiertos=[c.periodos[0].id]; delete c.periodo; S.pv=null; S.ep=null;
- const b=writeBatch(db); b.set(doc(db,"config","app"),c);
+ const b=writeBatch(db); b.set(doc(db,"config","app"),sinPerm(c),{merge:true});
  if (!keep) papel(b,"asignaciones",`Comenzó ${n} borrando las asignaciones de ${ANIO()}`, S.profes.map(profDoc));
  if (!keep) for (const p of S.profes){ p.cursos=[]; p.jefeDe=[]; p.asig={}; b.set(doc(db,"profesores",p.email),p); }
  S.cfg=c; S.ce=clone(c); syncCursos(b);
@@ -1165,16 +1220,16 @@ function admCursos(){
  return `<div class="card"><h3>Agregar cursos</h3><p class="mut" style="margin-top:0">Uno por línea, en el orden en que quiere verlos.</p><textarea id="bulkC" placeholder="1° Básico A&#10;1° Básico B"></textarea><div class="row"><button class="btn" data-act="bulkC">Agregar cursos</button></div></div>
  <div class="olist">${S.cursos.map((c,i)=>`<div class="card" data-mk="c${c.id}"><div class="ordh"><span class="num">${i+1}</span><b>${esc(c.nombre)}</b><span class="ord"><button class="btn ghost sm" data-up="${i}" aria-label="Subir" ${i==0?"disabled":""}>↑</button><button class="btn ghost sm" data-up="${i+1}" aria-label="Bajar" ${i==S.cursos.length-1?"disabled":""}>↓</button></span></div><div class="row" style="margin:0"><input data-cn="${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre del curso"><button class="btn red sm" data-delc="${esc(c.id)}">Borrar</button></div><p class="mut" style="margin:8px 0 0">Jefe: ${esc(c.jefe?.nombre||"sin asignar")} · ${(c.profes||[]).length} ${(c.profes||[]).length==1?"profesor":"profesores"}${(c.profes||[]).length?": "+esc(c.profes.map(p=>(p.nombre||p.email)+(p.asig?.length?` (${asigTxt(p.asig)})`:"")).join(", ")):""}</p></div>`).join("") || '<p class="mut">Sin cursos todavía.</p>'}</div>`;
 }
-function admCheck(){
+function admCheck(act="saveCfg"){
  const T=S.ckT||"f";
  if (T=="as") return `<div class="tabs">${[["f","Fortalezas"],["d","Debilidades"],["as","Asignaturas"]].map(([k,l])=>`<button data-ckt="${k}" class="${k}" aria-selected="${T==k}">${l}</button>`).join("")}</div>
  <div class="card"><h3 style="margin-top:0">Asignaturas</h3><p class="mut" style="margin-top:0">Son las que se pueden marcar en <b>Rendimiento académico</b> de la lista de alumnos (las asignaturas en que el alumno está más bajo). Una por línea.</p>
- <textarea data-asig="1" rows="${S.ce.asignaturas.length+2}">${esc(S.ce.asignaturas.join("\n"))}</textarea></div><div class="sticky"><button class="btn big" data-act="saveCfg">Guardar checklist</button></div>`;
+ <textarea data-asig="1" rows="${S.ce.asignaturas.length+2}">${esc(S.ce.asignaturas.join("\n"))}</textarea></div><div class="sticky"><button class="btn big" data-act="${act}">Guardar checklist</button></div>`;
  return `<div class="tabs">${[["f","Fortalezas"],["d","Debilidades"],["as","Asignaturas"]].map(([k,l])=>`<button data-ckt="${k}" class="${k}" aria-selected="${T==k}">${l}${k=="as"?"":` <small style="font-weight:700;opacity:.8">(${S.ce[k].length})</small>`}</button>`).join("")}</div>
  <p class="mut" style="margin-top:0">Los cambios de las dos pestañas se guardan juntos con el botón de abajo.</p>` + [T].map(t=>`<h2 class="sec ${t}">${t=="f"?"Fortalezas":"Debilidades"}</h2>
  <div class="olist ${t}">${S.ce[t].map((Ar,ai)=>`<div class="card" data-mk="a${t}${ai}"><div class="ordh"><span class="num">${ai+1}</span><b>${esc(Ar.nombre)}</b><span class="ord"><button class="btn ghost sm" data-amv="${t}|${ai}|-1" aria-label="Subir" ${ai==0?"disabled":""}>↑</button><button class="btn ghost sm" data-amv="${t}|${ai}|1" aria-label="Bajar" ${ai==S.ce[t].length-1?"disabled":""}>↓</button></span></div><label>Nombre del área<input data-an="${t}|${ai}" value="${esc(Ar.nombre)}"></label><label>Elementos (uno por línea)<textarea data-ai="${t}|${ai}" rows="${Math.max(5,Ar.items.length+1)}">${esc(Ar.items.join("\n"))}</textarea></label>
  <div class="row" style="justify-content:flex-end"><button class="lnk red" data-adel="${t}|${ai}">Quitar área</button></div></div>`).join("")}</div>
- <button class="btn ghost" data-aadd="${t}">+ Agregar área</button>`).join("") + `<div class="sticky"><button class="btn big" data-act="saveCfg">Guardar checklist</button></div>`;
+ <button class="btn ghost" data-aadd="${t}">+ Agregar área</button>`).join("") + `<div class="sticky"><button class="btn big" data-act="${act}">Guardar checklist</button></div>`;
 }
 function admTextos(){
  return `<div class="card"><h3>Página</h3><label>Título<input data-ct="titulo" value="${esc(S.ce.titulo)}"></label><label>Texto de bienvenida<textarea data-ct="subtitulo">${esc(S.ce.subtitulo)}</textarea></label></div>` + textosLista("saveCfg");
@@ -1475,7 +1530,7 @@ async function cargaResp(){ const y=S.ry||ANIO();
   S.rRaw=q.docs.map(d=>({_id:d.id,...d.data()})); S.profes=p.docs.map(d=>({email:d.id,cursos:[],jefeDe:[],...d.data()})).sort((x,z)=>(x.nombre||x.email).localeCompare(z.nombre||z.email)); }
  catch(e){ S.rRaw=[]; toast("No se pudo cargar las respuestas"); }
  if ((S.view=="admin" && S.sub=="resp") || S.view=="resp") render(); }
-function fechaHora(t){ const d=t?.toDate?t.toDate():t?.seconds?new Date(t.seconds*1000):null; return d?d.toLocaleString("es-CL",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"—"; }
+function fechaHora(t){ const d=t instanceof Date?t:t?.toDate?t.toDate():t?.seconds?new Date(t.seconds*1000):null; return d?d.toLocaleString("es-CL",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"—"; }
 function respDetalle(e){
  let h="";
  for (const [t,tl] of [["f","Fortalezas"],["d","Debilidades"]]){
@@ -1642,6 +1697,9 @@ async function moveCurso(i,mv){
  S.cursos.forEach((x,k)=>x.orden=k); const b=writeBatch(db); S.cursos.forEach(x=>b.set(doc(db,"cursos",x.id),{orden:x.orden},{merge:true})); syncCursos(b);
  render(); if (mv) flash("c"+mv); try { await b.commit(); } catch(e){ toast("Error: "+e.code); }
 }
+/* los permisos de edición de UTP solo se cambian con sus propios botones */
+const sinPerm = c => { const o={...c}; delete o.permEd; return o; };
+const tienePerm = k => !!S.email && (S.cfg.permEd?.[k]||[]).includes(S.email);
 const CFG_KEYS = ["f","d","textos","asignaturas","logo","titulo","subtitulo","colegio","direccion","lema"];
 function cambiosCfg(a,c){
  const L=[], tn={f:"Fortalezas",d:"Debilidades"};
@@ -1676,7 +1734,7 @@ async function saveCfg(){
  if (out.length && !await ask(`Al guardar se quitará:\n\n• ${out.slice(0,12).join("\n• ")}${out.length>12?`\n…y ${out.length-12} más`:""}\n\nLas marcas que los profesores ya hicieron en esos elementos dejarán de contarse. ¿Guardar de todos modos?`,"Sí, guardar")) return;
  const cam=cambiosCfg(S.cfg,c);
  try { const b=writeBatch(db); if (cam.length) papel(b,"config",`Cambió la configuración: ${cam.slice(0,5).join("; ")}${cam.length>5?` y ${cam.length-5} cambios más`:""}`,[{col:"config",id:"app",data:Object.fromEntries(CFG_KEYS.map(k=>[k,S.cfg[k]??""]))}]);
-  b.set(doc(db,"config","app"), c); await b.commit(); S.cfg = c; S.ce = clone(c); LS.set("tc-brand",{colegio:c.colegio,logo:c.logo,titulo:c.titulo}); toast("Cambios guardados ✓"); render(); }
+  b.set(doc(db,"config","app"), sinPerm(c), {merge:true}); await b.commit(); c.permEd=S.cfg.permEd; S.cfg = c; S.ce = clone(c); LS.set("tc-brand",{colegio:c.colegio,logo:c.logo,titulo:c.titulo}); toast("Cambios guardados ✓"); render(); }
  catch(e){ toast("Error al guardar: "+e.code); }
 }
 
@@ -1744,6 +1802,20 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-amv"))) { const [t,ai,d]=v.split("|"), i=+ai, j=i+ +d, L=S.ce[t]; if (j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; render(); return flash("a"+t+j); }
  if ((v=g("data-tdel"))) { if (!await ask(`Va a quitar la sección "${S.ce.textos[v].titulo}".\n\nLo que los profesores escribieron ahí dejará de mostrarse en los informes. Se aplica al tocar Guardar.`,"Sí, quitar")) return; S.ce.textos.splice(+v,1); return render(); }
  if ((v=g("data-tmv"))) { const [a,d]=v.split("|").map(Number), j=a+d, L=S.ce.textos; if (j<0||j>=L.length) return; [L[a],L[j]]=[L[j],L[a]]; render(); return flash("t"+j); }
+ if ((v=g("data-uxt"))) { S.uxT=v; S.ce=clone(S.cfg); render(); return; }
+ if ((v=g("data-pide"))) { if (S.preview) return; const pe={...(S.prof?.pideEd||{}), [v]:{fecha:serverTimestamp()}};
+  try { const b=writeBatch(db); b.update(doc(db,"profesores",S.email),{pideEd:pe}); await b.commit(); S.prof.pideEd={...pe,[v]:{fecha:new Date()}}; toast("Solicitud enviada al administrador ✓"); render(); } catch(err){ toast("No se pudo enviar: "+(err.code||err.message)); } return; }
+ if ((v=g("data-pidecancel"))) { if (S.preview) return; const pe={...(S.prof?.pideEd||{})}; delete pe[v];
+  try { const b=writeBatch(db); b.update(doc(db,"profesores",S.email),{pideEd:pe}); await b.commit(); S.prof.pideEd=pe; toast("Solicitud cancelada"); render(); } catch(err){ toast("No se pudo: "+(err.code||err.message)); } return; }
+ if ((v=g("data-permok")) || (v=g("data-permno")) || (v=g("data-permquit"))) { if (!S.isSuper) return;
+  const [em,k]=v.split("|"), modo=g("data-permok")?"ok":g("data-permno")?"no":"quit", p=(S.profes||[]).find(x=>x.email==em);
+  if (modo!="ok" && !await ask(modo=="no"?`¿Rechazar la solicitud de ${p?.nombre||em}?`:`¿Quitar el permiso de ${p?.nombre||em}?`, modo=="no"?"Sí, rechazar":"Sí, quitar")) return;
+  try { const c=await getDoc(doc(db,"config","app")); const cur=normCfg(c.data()).permEd;
+   const L=new Set(cur[k]||[]); if (modo=="ok") L.add(em); else L.delete(em); const pe={...cur,[k]:[...L]};
+   const b=writeBatch(db); b.set(doc(db,"config","app"),{permEd:pe},{merge:true});
+   if (p && modo!="quit") { const pd={...(p.pideEd||{})}; delete pd[k]; b.update(doc(db,"profesores",em),{pideEd:pd}); p.pideEd=pd; }
+   await b.commit(); S.cfg.permEd=pe; toast(modo=="ok"?"Permiso otorgado ✓":modo=="no"?"Solicitud rechazada":"Permiso quitado"); render(); }
+  catch(err){ toast("No se pudo: "+(err.code||err.message)); } return; }
  if ((v=g("data-rprof"))) { const fin=g("data-rfin"); S.rProf=S.rProf||{}; S.rProf[v]=!S.rProf[v]; render();
   if (fin) document.getElementById("rp-"+v.replace(/[^a-z0-9]/gi,"_"))?.scrollIntoView({block:"start",behavior:"smooth"}); /* plegado desde abajo: vuelve al nombre del profesor */
   return; }
@@ -1789,7 +1861,7 @@ async function act(v){
  if (v=="saveMx") return saveMx();
  if (v=="newYear") return newYear();
  if (v=="addYear") { const y=parseInt($("#addY").value,10); if(!(y>=2020&&y<=2100)) return toast("Año no válido"); if(S.cfg.anios.includes(y)) return toast("Ese año ya existe");
-  const c={...S.cfg,anios:uniq([...S.cfg.anios,y]).sort()}; try { await setDoc(doc(db,"config","app"),c); S.cfg=c; S.ce={...S.ce,anios:c.anios}; toast("Año "+y+" agregado"); render(); } catch(e){ toast("Error: "+e.code); } return; }
+  const c={...S.cfg,anios:uniq([...S.cfg.anios,y]).sort()}; try { await setDoc(doc(db,"config","app"),sinPerm(c),{merge:true}); S.cfg=c; S.ce={...S.ce,anios:c.anios}; toast("Año "+y+" agregado"); render(); } catch(e){ toast("Error: "+e.code); } return; }
  if (v=="undoMx") { mxInit(); return render(); }
  if (v=="padd") { S.pe.push({id:"p"+Date.now().toString(36),nombre:"Periodo "+(S.pe.length+1),abierto:false}); return render(); }
  if (v=="savePer") return savePer();
@@ -1824,6 +1896,9 @@ async function act(v){
  if (v=="delP") return delProf();
  if (v=="bulkC") return bulkCursos();
  if (v=="saveCfg") return saveCfg();
+ if (v=="saveChkU") return saveChkU();
+ if (v=="permRevisar") { await recargaCfg(); render(); return toast(tienePerm(S.uxT||"check")?"Ya tiene permiso ✓":"Todavía no tiene permiso"); }
+ if (v=="permRecarga") { await openAdmin(); return render(); }
  if (v=="alBack") { if (alT) await saveAlum(); const f=S.alFrom; S.view=f||"home"; if (f=="jefe") return openJefe(); if (f=="utp" && S.ucur) return openUcur(S.ucur); return render(); }
  if (v=="alAdd") { const ls=($("#alBulk").value||"").split(/\r?\n/).map(limpiaNombre).filter(n=>n.length>1); if(!ls.length) return toast("Pegue al menos un nombre");
   const ya=new Set(S.al.map(a=>normN(a.n))); let n=0; for (const nm of ls) { if (ya.has(normN(nm))) continue; ya.add(normN(nm)); S.al.push({id:rid(),n:nm,d:false,dn:"",r:false,rep:false,as:[],rn:""}); n++; }
@@ -1901,7 +1976,7 @@ document.addEventListener("change", async e=>{
  if (t.id=="invRe") { S.invRe=t.checked; app.querySelectorAll("[data-invgm]").forEach(b=>b.disabled=!t.checked); return; }
  if (t.id=="hSel") { if(!t.value){ S.hcur=null; return render(); } return openHist(t.value); }
  if (t.id=="ayr") { const y=+t.value; if (y==ANIO() || !await ask(`¿Cambiar el año actual a ${y}? Los profesores escribirán en ese año.`)) { t.value=ANIO(); return; }
-  const c={...S.cfg,anio:y}; try { await setDoc(doc(db,"config","app"),c); S.cfg=c; S.ce=clone(c); toast("Año actual: "+y); render(); } catch(err){ toast("Error: "+err.code); } return; }
+  const c={...S.cfg,anio:y}; try { await setDoc(doc(db,"config","app"),sinPerm(c),{merge:true}); S.cfg=c; S.ce=clone(c); toast("Año actual: "+y); render(); } catch(err){ toast("Error: "+err.code); } return; }
  if (t.id=="syr") { S.sy=+t.value; return openStats(); }
  if (t.id=="vyr") { S.vy=+t.value; S.vents=null; render(); if(!S.vcur) return; try { [S.vents]=await Promise.all([loadEnts(S.vcur,S.vy), loadRes(S.vcur,S.vy)]); } catch(err){ S.vents=[]; } return render(); }
  if (t.id=="vSel") { S.vcur=t.value; S.vents=null; render(); if(!t.value) return;
