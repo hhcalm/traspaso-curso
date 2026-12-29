@@ -658,6 +658,8 @@ function evoHTML(t){
  <div style="overflow-x:auto"><table class="stack"><thead><tr><th>Elemento</th>${cols.map(c=>`<th>${esc(c.p.nombre)} <small class="mut">(${c.N})</small></th>`).join("")}<th>Cambio</th></tr></thead><tbody>
  ${list.map(k=>{const [ar,...tx]=k.split("|"), d=pct(last,k)-pct(cols[cols.length-2],k); return `<tr><td><b>${esc(tx.join("|"))}</b><br><small class="mut">${esc(ar)}</small></td>${cols.map(c=>`<td>${pct(c,k)}%</td>`).join("")}<td>${arrow(d)}</td></tr>`}).join("")}</tbody></table></div></div>`;
 }
+/* principal de un curso en Estadísticas; con empate muestra todas */
+const topTd=(t,n)=>!t?"—":`${t.txts.map(esc).join(" · ")} <span class="mut" style="white-space:nowrap">(${t.n} de ${n}${t.txts.length>1?" cada una":""})</span>`;
 /* nota emergente (tipo pos-it) con los cursos de un elemento de Estadísticas; no cambia la vista */
 function cerrarPostit(){ document.getElementById("postit")?.remove(); }
 function abrirPostit(btn, r){
@@ -703,8 +705,8 @@ function viewStats(){
  <div><div class="card"><h3>Por área</h3>${areas.map(a=>`<div class="ag"><div class="agt"><span>${esc(a.n)}</span><span>${a.v}</span></div><div class="bar"><i style="width:${a.v/amax*100}%"></i></div></div>`).join("")}</div>
  <div class="card"><h3>Lo más y lo menos marcado</h3><p class="mut" style="margin:0 0 4px"><b>Más:</b> ${esc(rows.filter(r=>r.n).slice(0,3).map(r=>r.txt).join(" · ")||"—")}</p><p class="mut" style="margin:0"><b>Menos:</b> ${esc(rows.slice(-3).reverse().map(r=>r.txt).join(" · "))}</p></div>`;
  if (!S.stC && all) {
-  const per=S.cursos.map(c=>{const es=ents.filter(e=>e.curso==c.id), top=k=>es.length?statsCalc(es,k)[0]:null, tf=top("f"), td=top("d");return {c,n:es.length,tf,td}}).filter(x=>x.n);
-  h+=`<div class="card"><h3>Por curso</h3><table class="stack"><thead><tr><th>Curso</th><th>Respuestas</th><th>Fortaleza principal</th><th>Debilidad principal</th></tr></thead><tbody>${per.map(x=>`<tr><td><b>${esc(x.c.nombre)}</b></td><td>${x.n}</td><td>${x.tf?.n?`${esc(x.tf.txt)} <span class="mut" style="white-space:nowrap">(${x.tf.n} de ${x.n})</span>`:"—"}</td><td>${x.td?.n?`${esc(x.td.txt)} <span class="mut" style="white-space:nowrap">(${x.td.n} de ${x.n})</span>`:"—"}</td></tr>`).join("")}</tbody></table></div>`;
+  const per=S.cursos.map(c=>{const es=ents.filter(e=>e.curso==c.id), top=k=>{ const r=es.length?statsCalc(es,k):[], m=r[0]?.n||0; return m?{n:m,txts:r.filter(x=>x.n==m).map(x=>x.txt)}:null; } /* si hay empate, se muestran todas las que comparten el primer lugar */, tf=top("f"), td=top("d");return {c,n:es.length,tf,td}}).filter(x=>x.n);
+  h+=`<div class="card"><h3>Por curso</h3><table class="stack"><thead><tr><th>Curso</th><th>Respuestas</th><th>Fortaleza principal</th><th>Debilidad principal</th></tr></thead><tbody>${per.map(x=>`<tr><td><b>${esc(x.c.nombre)}</b></td><td>${x.n}</td><td>${topTd(x.tf,x.n)}</td><td>${topTd(x.td,x.n)}</td></tr>`).join("")}</tbody></table></div>`;
  }
  app.innerHTML=h+`</div></div>`;
 }
