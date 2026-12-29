@@ -355,6 +355,7 @@ function tabs(){
  if (S.prof && misCursos().length) it.push(["home","Mis cursos"]);
  if (S.prof && jefeDe().length) it.push(["jefe","Jefatura"]);
  if (isUTP()) it.push(["utp","Cursos"],["jefs","Jefaturas"],["utptx","Secciones"]);
+ if (isUTP() && !S.isAdmin) it.push(["resp","Quién ha respondido"]);
  if (isUTP() && !S.isAdmin) it.push(["inv","Invitaciones"], ...(S.preview?[]:[["vercomo","Ver como"]]));
  if (canStats()) it.push(["stats","Estadísticas"]);
  if (S.isAdmin || isUTP() || (S.prof && jefeDe().length)) it.push(["hist","Historial"]);
@@ -375,6 +376,7 @@ async function go(v){
  if (v=="jefs") return openJefs();
  if (v=="inv") return openInv();
  if (v=="vercomo") { if (S.preview) return go(tabs()[0]?.[0]||"home"); return openInv("vercomo"); }
+ if (v=="resp") { S.rRaw=undefined; S.view="resp"; return render(); }
  if (v=="utptx") { S.ce=clone(S.cfg); S.view="utptx"; return render(); } if (v=="hist") { S.view="hist"; return render(); } if (v=="utp") { S.view="utp"; S.ucur=null; return render(); }
  S.view=v; render();
 }
@@ -483,6 +485,7 @@ function render(){
  else if (v=="utptx") viewUtpTx();
  else if (v=="alum") viewAlum();
  else if (v=="inv") viewInv();
+ else if (v=="resp") app.innerHTML = `<h1 class="h">Quién ha respondido</h1>` + admResp();
  else if (v=="vercomo") app.innerHTML = `<h1 class="h">Ver como</h1>` + verComoHTML();
  app.classList.toggle("pv", !!S.preview);
  if (S.preview) app.insertAdjacentHTML("afterbegin", `<div class="pvbar" role="status"><span>👁 <b>Vista previa:</b> está viendo la plataforma como <b>${esc(S.preview.nombre)}</b> (${esc(S.preview.perfil)}). Es solo para mirar: no se puede marcar ni escribir.</span><button class="btn sm" data-act="pvExit">Salir de la vista previa</button></div>`);
@@ -1471,7 +1474,7 @@ async function cargaResp(){ const y=S.ry||ANIO();
  try { const [q,p]=await Promise.all([getDocs(query(collection(db,"entradas"),where("anio","==",y))), getDocs(collection(db,"profesores"))]);
   S.rRaw=q.docs.map(d=>({_id:d.id,...d.data()})); S.profes=p.docs.map(d=>({email:d.id,cursos:[],jefeDe:[],...d.data()})).sort((x,z)=>(x.nombre||x.email).localeCompare(z.nombre||z.email)); }
  catch(e){ S.rRaw=[]; toast("No se pudo cargar las respuestas"); }
- if (S.view=="admin" && S.sub=="resp") render(); }
+ if ((S.view=="admin" && S.sub=="resp") || S.view=="resp") render(); }
 function fechaHora(t){ const d=t?.toDate?t.toDate():t?.seconds?new Date(t.seconds*1000):null; return d?d.toLocaleString("es-CL",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"—"; }
 function respDetalle(e){
  let h="";
@@ -1490,7 +1493,7 @@ const profGrupos=ents=>{ const m=new Map(); for (const e of ents) { if (!m.has(e
 function admResp(){
  const y=S.ry=S.ry||ANIO();
  if (S.rRaw===undefined || S.rY!==y) { S.rY=y; S.rRaw=null; cargaResp(); }
- const head=`<p class="mut" style="margin-top:0">Solo usted ve esta sección. Aquí no se cambia nada; solo puede borrar una respuesta desde <b>Opciones avanzadas</b>, dentro de la respuesta completa, y con doble confirmación. Usa los mismos datos que <b>Estadísticas</b> (mismo año, periodo y curso o ciclo), así que los totales coinciden. No se cuentan respuestas de cursos borrados (siguen guardadas).</p>
+ const head=`<p class="mut" style="margin-top:0">${S.isSuper?"La ven usted y los jefes de UTP. Aquí no se cambia nada; solo usted puede borrar una respuesta desde <b>Opciones avanzadas</b>, dentro de la respuesta completa, y con doble confirmación.":"Aquí puede ver quién ha respondido y quién falta. Es solo para consultar: no se cambia nada."} Usa los mismos datos que <b>Estadísticas</b> (mismo año, periodo y curso o ciclo), así que los totales coinciden. No se cuentan respuestas de cursos borrados (siguen guardadas).</p>
  <div class="row" style="margin:0">${S.cfg.anios.length>1?yearSel("ryr",y):""}${perSel()}<label>Curso o ciclo<select id="rSel"><option value="">Todos los cursos</option><optgroup label="Por ciclo">${CICLOS.filter(([k])=>S.cursos.some(c=>cicloDe(c.id)==k)).map(([k,l])=>`<option value="${k}" ${S.rC==k?"selected":""}>${esc(l)}</option>`).join("")}</optgroup><optgroup label="Por curso">${S.cursos.map(c=>`<option value="${esc(c.id)}" ${S.rC==c.id?"selected":""}>${esc(c.nombre)}</option>`).join("")}</optgroup></select></label></div>`;
  if (!S.rRaw) return head+'<p class="mut">Cargando…</p>';
  const ents=viewEnts(S.rRaw,PV()).filter(e=>existeCurso(e.curso) && rIn(e.curso)).sort((a,b)=>(a.nombre||a.email).localeCompare(b.nombre||b.email)||ord(a.curso)-ord(b.curso));
@@ -1505,7 +1508,7 @@ function admResp(){
   ${abP?`<small class="mut" style="display:block;margin:6px 0 2px">${esc(em)}</small>${es.map(e=>{ const id=e._id, ab=S.rOpen==id; return `<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px"><div class="row" style="margin:0;align-items:center;justify-content:space-between"><div style="flex:1;min-width:160px"><b>${esc(cnom(e.curso))}</b><br><small class="mut">última vez: ${fechaHora(e.updatedAt)}</small></div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="badge" style="background:#1e7d3a">${nMarc(e,"f")} ${nMarc(e,"f")==1?"fortaleza":"fortalezas"}</span><span class="badge" style="background:#b3261e">${nMarc(e,"d")} ${nMarc(e,"d")==1?"debilidad":"debilidades"}</span><button class="btn ghost sm" data-ropen="${esc(id)}" aria-expanded="${ab}">${ab?"Ocultar respuesta":"Ver respuesta completa"}</button></div></div>
   ${ab?`<div style="margin-top:10px;padding-top:6px">${respDetalle(e)}
-  <details class="peligro"><summary>Opciones avanzadas</summary><p class="mut" style="margin:6px 0">Borrar elimina esta respuesta completa (checklist, comentarios y notas) de <b>${esc(e.nombre||e.email)}</b> en <b>${esc(cnom(e.curso))}</b>. Se pide confirmar dos veces y queda una copia en la Papelera.</p><button class="btn red sm" data-delres="${esc(id)}">Borrar esta respuesta…</button></details></div>`:""}</div>`; }).join("")}<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px"><button class="btn ghost sm" data-rprof="${esc(em)}" data-rfin="1">▴ Plegar a ${esc(es[0].nombre||em)}</button></div>`:""}</div>`; }).join(""):'<div class="card mut">Nadie ha respondido todavía con estos filtros.</div>'}
+  ${!S.isSuper?"":`<details class="peligro"><summary>Opciones avanzadas</summary><p class="mut" style="margin:6px 0">Borrar elimina esta respuesta completa (checklist, comentarios y notas) de <b>${esc(e.nombre||e.email)}</b> en <b>${esc(cnom(e.curso))}</b>. Se pide confirmar dos veces y queda una copia en la Papelera.</p><button class="btn red sm" data-delres="${esc(id)}">Borrar esta respuesta…</button></details>`}</div>`:""}</div>`; }).join("")}<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px"><button class="btn ghost sm" data-rprof="${esc(em)}" data-rfin="1">▴ Plegar a ${esc(es[0].nombre||em)}</button></div>`:""}</div>`; }).join(""):'<div class="card mut">Nadie ha respondido todavía con estos filtros.</div>'}
  ${tog("P",`Aún no responden (${y!=ANIO()?"—":nPend})`)}
  ${!S.rShow?.P?"":y!=ANIO()?'<p class="mut">La lista de pendientes solo se calcula para el año actual, porque depende de las asignaciones de cursos de este año.</p>':pend.length?`<div class="card">${pend.map(x=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(x.p.nombre||x.p.email)}</b>${x.p.invitado?' <small class="badge">✓ Invitado</small>':' <small class="mut">(no invitado)</small>'}<br><small class="mut">Falta: ${esc(x.cs.map(cname).join(", "))}</small></div>`).join("")}</div>`:'<div class="card mut">Todos los profesores asignados ya respondieron. 🎉</div>'}`;
 }
