@@ -1049,7 +1049,7 @@ function alumCard(cid, y=ANIO()){
 }
 async function openAlum(cid, y=ANIO()){
  if (S.view!="alum") S.alFrom=S.view;
- S.view="alum"; app.innerHTML=`<p class="mut">Cargando…</p>`;
+ S.alUnlock=null; S.view="alum"; app.innerHTML=`<p class="mut">Cargando…</p>`;
  await prepAlum(cid,y);
  render(); scrollTo(0,0);
 }
@@ -1080,10 +1080,14 @@ function limpiaNombre(l){
 }
 const normN = n => n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g,"").trim();
 function viewAlum(emb){
- const cid=S.acur, y=S.ay, ed=puedeAlum(cid,y), edL=puedeLista(cid,y), L=S.al, T=(!verTodo()&&S.at=="rend")?"disc":S.at, {d,r,rp}=alumResumen(L), AS=S.cfg.asignaturas;
+ const cid=S.acur, y=S.ay, L=S.al;
+ /* si las marcas las hizo el profesor jefe, administración y UTP las ven bloqueadas hasta que confirmen que quieren editarlas */
+ const bloq = !jefeDe().includes(cid) && (S.isAdmin||isUTP()) && puedeAlum(cid,y) && L.some(a=>a.d||a.r||a.dn||a.rn) && S.alUnlock!==cid+"|"+y;
+ const ed=puedeAlum(cid,y)&&!bloq, edL=puedeLista(cid,y)&&!bloq, T=(!verTodo()&&S.at=="rend")?"disc":S.at, {d,r,rp}=alumResumen(L), AS=S.cfg.asignaturas;
  const back={jefe:"Jefatura",utp:"Cursos",lcur:"Cursos",admin:"Administración",hist:"Historial"}[S.alFrom]||"Volver";
  let h=`${emb?"":`<button class="lnk back" data-act="alBack">‹ ${esc(back)}</button><h1 class="h">Alumnos · ${esc(cname(cid))} ${y}</h1>`}
- <p class="mut" style="margin-top:0">${ed?(edL?"La lista la cargan UTP y los administradores. Disciplina y rendimiento los marcan el profesor jefe, UTP y los administradores. Se guarda automáticamente.":"Marque disciplina y rendimiento de sus alumnos. Se guarda automáticamente."):"Solo lectura."} <span id="stA"></span></p>
+ ${bloq?`<div class="card" style="border-color:var(--gold);background:#fff8e1;color:#4a3500"><b>🔒 Bloqueado para evitar cambios por accidente</b><p style="margin:4px 0 8px">Las marcas y observaciones de esta lista las escribió el profesor jefe. Puede verlas; para cambiarlas, desbloquee primero.</p><button class="btn ghost sm" data-act="alUnlock">Desbloquear para editar</button></div>`:S.alUnlock===cid+"|"+y&&!jefeDe().includes(cid)?`<div class="card" style="border-color:#b3261e"><b>🔓 Edición desbloqueada</b> <span class="mut">Está cambiando lo que marcó el profesor jefe.</span> <button class="lnk" data-act="alLock">Bloquear de nuevo</button></div>`:""}
+ <p class="mut" style="margin-top:0">${ed?(edL?"La lista la cargan UTP y los administradores. Disciplina y rendimiento los marcan el profesor jefe, UTP y los administradores. Se guarda automáticamente.":"Marque disciplina y rendimiento de sus alumnos. Se guarda automáticamente."):(bloq?"":"Solo lectura.")} <span id="stA"></span></p>
  <div class="tabs"><button data-at="lista" aria-selected="${T=="lista"}">Lista <small>(${L.length})</small></button><button data-at="disc" class="d" aria-selected="${T=="disc"}">Disciplina <small>(${d})</small></button>${verTodo()?`<button data-at="rend" class="d" aria-selected="${T=="rend"}">Rendimiento <small>(${r})</small></button>`:""}</div>`;
  if (T=="lista") {
   if (edL) h+=`<div class="card"><h3 style="margin-top:0">Cargar lista del curso</h3><p class="mut" style="margin-top:0">Pegue los nombres, uno por línea. Puede copiarlos directo desde Excel, Word o el libro de clases (los números de lista se quitan solos). Los que ya están no se repiten.</p>
@@ -1952,6 +1956,8 @@ async function act(v){
  if (v=="bulkC") return bulkCursos();
  if (v=="saveCfg") return saveCfg();
  if (v=="saveChkU") return saveChkU();
+ if (v=="alUnlock") { const j=S.cursos.find(c=>c.id==S.acur)?.jefe; if (!await ask(`Va a desbloquear la lista de ${cname(S.acur)} para editar.\n\nLas marcas de disciplina y rendimiento, y sus observaciones, las escribió ${j?.nombre?"el profesor jefe, "+j.nombre:"el profesor jefe"}. Cualquier cambio queda guardado de inmediato.\n\n¿Desbloquear?`,"Sí, desbloquear","Editar lo que escribió otro docente")) return; S.alUnlock=S.acur+"|"+S.ay; return render(); }
+ if (v=="alLock") { S.alUnlock=null; return render(); }
  if (v=="printL") return printRep(S.lcur, S.lents||[]);
  if (v=="copyL") return copyRep(S.lcur, S.lents||[]);
  if (v=="permRevisar") { await recargaCfg(); render(); return toast(tienePerm(S.uxT||"check")?"Ya tiene permiso ✓":"Todavía no tiene permiso"); }
