@@ -358,7 +358,9 @@ const esInsp = () => S.lector?.rol=="inspectoria";
 const ROLES_L = {direccion:"Dirección", inspectoria:"Inspectoría"};
 /* áreas del checklist que ve Inspectoría (las elige el administrador principal) */
 const INSP_DEF = ["Convivencia y clima","Hábitos y responsabilidad","Habilidades socioemocionales"];
-const inspAreas = () => S.cfg.inspAreas || INSP_DEF;
+const inspAreas = () => S.prof?.inspAreas?.length ? S.prof.inspAreas : INSP_DEF;
+/* Dirección e Inspectoría se marcan en la ficha del profesor, igual que Jefe UTP */
+const lectorDe = p => p?.dir ? {rol:"direccion"} : p?.insp ? {rol:"inspectoria"} : null;
 const verTodo = () => !esInsp() || S.isAdmin || isUTP() || jefeDe().length>0; /* solo Inspectoría ve menos áreas */
 const areasVis = t => verTodo() ? S.cfg[t] : S.cfg[t].filter(Ar=>inspAreas().includes(Ar.nombre));
 const canStats = () => S.isAdmin || isUTP() || jefeDe().length>0 || !!S.lector;
@@ -396,7 +398,7 @@ async function go(v){
 }
 const misCursos = () => uniq([...(S.prof?.cursos||[]), ...jefeDe()]).filter(id=>S.cursos.some(c=>c.id==id)).sort((a,b)=>ord(a)-ord(b));
 const ord = id => S.cursos.find(c=>c.id==id)?.orden ?? 999;
-const normCfg = c => ({titulo:c.titulo||DEF.titulo, subtitulo:c.subtitulo??DEF.subtitulo, colegio:c.colegio??DEF.colegio, direccion:c.direccion??DEF.direccion, lema:c.lema??DEF.lema, logo:c.logo||"", anio:+c.anio||new Date().getFullYear(), anios:(c.anios&&c.anios.length?c.anios:[+c.anio||new Date().getFullYear()]).map(Number).sort(), f:c.f||[], d:c.d||[], textos:c.textos||[], remitentes:Array.isArray(c.remitentes)?c.remitentes:[], plantillaInv:c.plantillaInv||null, permEd:{check:[...(c.permEd?.check||[])], tx:[...(c.permEd?.tx||[])]}, inspAreas:Array.isArray(c.inspAreas)?c.inspAreas:null, asignaturas:uniq((c.asignaturas&&c.asignaturas.length?c.asignaturas:DEF.asignaturas).map(x=>/^matem[aá]ticas?$/i.test((x||"").trim())?"Matemática":x)), ...normPer(c)});
+const normCfg = c => ({titulo:c.titulo||DEF.titulo, subtitulo:c.subtitulo??DEF.subtitulo, colegio:c.colegio??DEF.colegio, direccion:c.direccion??DEF.direccion, lema:c.lema??DEF.lema, logo:c.logo||"", anio:+c.anio||new Date().getFullYear(), anios:(c.anios&&c.anios.length?c.anios:[+c.anio||new Date().getFullYear()]).map(Number).sort(), f:c.f||[], d:c.d||[], textos:c.textos||[], remitentes:Array.isArray(c.remitentes)?c.remitentes:[], plantillaInv:c.plantillaInv||null, permEd:{check:[...(c.permEd?.check||[])], tx:[...(c.permEd?.tx||[])]}, asignaturas:uniq((c.asignaturas&&c.asignaturas.length?c.asignaturas:DEF.asignaturas).map(x=>/^matem[aá]ticas?$/i.test((x||"").trim())?"Matemática":x)), ...normPer(c)});
 function normPer(c){
  const ab = Array.isArray(c.abiertos) ? c.abiertos.map(String) : [String(c.periodo||"p1")];
  const ps=(c.periodos&&c.periodos.length?c.periodos:[{id:"p1",nombre:"Periodo 1"}]).map(p=>({id:String(p.id),nombre:p.nombre||"Periodo",abierto:ab.includes(String(p.id))}));
@@ -430,15 +432,14 @@ async function onUser(u){
  if (!S.isSuper) { try { S.isAdmin = (await getDoc(doc(db,"admins",S.email))).exists(); } catch(e){} }
  S.prof = null;
  if (S.email.endsWith("@"+DOMINIO)) { try { const p = await getDoc(doc(db,"profesores",S.email)); if (p.exists()) S.prof = p.data(); } catch(e){} }
- S.lector = null;
- if (S.email.endsWith("@"+DOMINIO)) { try { const l = await getDoc(doc(db,"lectores",S.email)); if (l.exists() && ROLES_L[l.data().rol]) S.lector = l.data(); } catch(e){} }
- if (!S.isAdmin && !S.prof && !S.lector) { S.view = "noacc"; return render(); }
+ S.lector = lectorDe(S.prof);
+ if (!S.isAdmin && !S.prof) { S.view = "noacc"; return render(); }
  S.res = {};
  await loadBase();
  const first = tabs()[0]?.[0];
  if (!first) { S.view="home"; return render(); }
  const last = LS.get("tc-view"), sub = LS.get("tc-sub");
- if (sub && SUBS.some(([k])=>k==sub) && (!["papelera","resp","permisos","lectores"].includes(sub)||S.isSuper)) S.sub = sub;
+ if (sub && SUBS.some(([k])=>k==sub) && (!["papelera","resp","permisos"].includes(sub)||S.isSuper)) S.sub = sub;
  return go(tabs().some(([k])=>k==last) ? last : first);
 }
 
@@ -681,16 +682,6 @@ function viewLcur(){
  ${esDir()?`<div class="row" style="margin-bottom:14px"><button class="btn" data-act="printL">Descargar PDF</button><button class="btn ghost" data-act="copyL">Copiar texto</button></div>`:""}
  ${alumCard(S.lcur)}${esDir()?aggHTML(S.lcur, S.lents||[]):aggInsp(S.lcur, S.lents||[])}`;
 }
-/* administrador principal: personas con perfil de Dirección o Inspectoría */
-function admLectores(){
- const L=S.lectores||[], nombres=uniq([...S.cfg.f,...S.cfg.d].map(a=>a.nombre)), ia=inspAreas();
- return `<p class="mut" style="margin-top:0">Perfiles de <b>solo lectura</b>. <b>Dirección</b> ve todo para monitorear el trabajo (cursos, informes, alumnos, quién ha respondido, estadísticas e historial). <b>Inspectoría</b> ve las listas de alumnos con disciplina y las áreas de convivencia y conducta. Ninguno de los dos puede cambiar nada.</p>
- <div class="card"><h3 style="margin-top:0">Agregar persona</h3><label>Nombre<input id="lcN" placeholder="Nombre y apellido" autocomplete="off"></label><label>Correo institucional<input id="lcE" type="email" placeholder="nombre@${DOMINIO}" autocomplete="off"></label>
- <label>Perfil<select id="lcR"><option value="direccion">Dirección</option><option value="inspectoria">Inspectoría</option></select></label><div class="row"><button class="btn" data-act="lcAdd">Agregar</button></div></div>
- <h2 class="sec">Personas con estos perfiles (${L.length})</h2>${L.length?L.map(x=>`<div class="card"><b>${esc(x.nombre||x.email)}</b> <span class="badge">${esc(ROLES_L[x.rol]||x.rol)}</span><br><small class="mut">${esc(x.email)}</small><div class="row"><button class="btn red sm" data-lcdel="${esc(x.email)}">Quitar</button></div></div>`).join(""):'<div class="card mut">Todavía no hay nadie con estos perfiles.</div>'}
- <h2 class="sec">Áreas que ve Inspectoría</h2><div class="card"><p class="mut" style="margin-top:0">Elija qué áreas del checklist aparecen en el perfil de Inspectoría.</p>${nombres.map(n=>`<label class="alc" style="margin:0 0 8px"><input type="checkbox" data-iarea="${esc(n)}" ${ia.includes(n)?"checked":""}><span>${esc(n)}</span></label>`).join("")}<div class="row"><button class="btn" data-act="iaSave">Guardar áreas</button></div></div>`;
-}
-async function cargaLectores(){ try { const q=await getDocs(collection(db,"lectores")); S.lectores=q.docs.map(d=>({email:d.id,...d.data()})).sort((a,b)=>(a.nombre||a.email).localeCompare(b.nombre||b.email)); } catch(e){ S.lectores=[]; toast("No se pudo cargar la lista"); } if (S.view=="admin"&&S.sub=="lectores") render(); }
 
 /* ---------- estadísticas ---------- */
 async function openStats(){
@@ -1013,22 +1004,24 @@ async function invAuto(){
 /* ---------- ver como (vista previa de perfiles) ---------- */
 const perfilDe = p => p.utp ? "Jefe UTP" : (p.jefeDe||[]).length ? "Profesor jefe de "+p.jefeDe.map(cname).join(", ") : "Profesor sin jefatura";
 function verComoHTML(){
- const P=S.profes||[], todos=[["Profesor sin jefatura",P.filter(p=>!p.utp && !(p.jefeDe||[]).length),"Ve sus cursos y escribe solo lo suyo."],["Profesor jefe",P.filter(p=>!p.utp && (p.jefeDe||[]).length),"Además ve la Jefatura de su curso, el informe, alumnos, estadísticas e historial."],["Jefe UTP",P.filter(p=>p.utp),"Ve todos los cursos, jefaturas, secciones, estadísticas e historial."]], grupos = S.isAdmin ? todos : todos.slice(0,2);
+ const P=S.profes||[], todos=[["Profesor sin jefatura",P.filter(p=>!p.utp && !(p.jefeDe||[]).length && ((p.cursos||[]).length || !(p.dir||p.insp))),"Ve sus cursos y escribe solo lo suyo."],["Profesor jefe",P.filter(p=>!p.utp && (p.jefeDe||[]).length),"Además ve la Jefatura de su curso, el informe, alumnos, estadísticas e historial."],["Jefe UTP",P.filter(p=>p.utp),"Ve todos los cursos, jefaturas, secciones, estadísticas e historial."]], grupos = S.isAdmin ? todos : todos.slice(0,2);
+ /* el administrador también puede ver como Dirección o Inspectoría (perfiles de solo lectura) */
+ if (S.isAdmin) grupos.push(["Dirección",P.filter(p=>p.dir),"Solo lectura: cursos, informes, alumnos, quién ha respondido, estadísticas e historial."],["Inspectoría",P.filter(p=>p.insp&&!p.dir),"Solo lectura: alumnos con disciplina y las áreas que usted eligió en su ficha."]);
  return `<p class="mut" style="margin-top:0">Vea la plataforma exactamente como la ve otra persona, sin cerrar su sesión. Es solo para mirar: nada de lo que toque se guarda. Arriba aparecerá un aviso amarillo para volver.</p>
  ${grupos.map(([t,L,d],i)=>`<div class="card"><h3 style="margin-top:0">${t} <small class="mut">(${L.length})</small></h3><p class="mut" style="margin-top:0">${d}</p>
- ${L.length?`<div class="row" style="margin:0"><select id="vc${i}" aria-label="Elegir persona">${L.map(p=>`<option value="${esc(p.email)}">${esc(p.nombre||p.email)}</option>`).join("")}</select><button class="btn" data-vc="${i}">Ver como esta persona</button></div>`:`<p class="mut" style="margin:0">No hay profesores con este perfil.</p>`}</div>`).join("")}`;
+ ${L.length?`<div class="row" style="margin:0"><select id="vc${i}" aria-label="Elegir persona">${L.map(p=>`<option value="${esc(p.email)}">${esc(p.nombre||p.email)}</option>`).join("")}</select><button class="btn" data-vc="${i}">Ver como esta persona</button></div>`:`<p class="mut" style="margin:0">${i>2?"Nadie tiene este perfil todavía. Se marca en la ficha de la persona, en Profesores.":"No hay profesores con este perfil."}</p>`}</div>`).join("")}`;
 }
 function verComo(email){
  if (S.preview) { toast("Ya está en una vista previa. Salga primero para ver como otra persona."); return; }
- const p=(S.profes||[]).find(x=>x.email==email); if(!p) return;
- S.real={email:S.email,isAdmin:S.isAdmin,isSuper:S.isSuper,prof:S.prof,sub:S.sub,profes:S.profes,view:S.view};
- S.preview={nombre:p.nombre||p.email, perfil:perfilDe(p)};
- Object.assign(S,{email:p.email, prof:clone(p), isAdmin:false, isSuper:false, res:{}, alc:{}, jcur:null, ucur:null, hcur:null, entry:null, entryRaw:null, at:null, alOpen:null});
+ const p=(S.profes||[]).find(x=>x.email==email); if(!p) return; const lec=lectorDe(p);
+ S.real={email:S.email,isAdmin:S.isAdmin,isSuper:S.isSuper,prof:S.prof,lector:S.lector,sub:S.sub,profes:S.profes,view:S.view};
+ S.preview={nombre:p.nombre||p.email, perfil:lec&&!p.utp&&!(p.jefeDe||[]).length&&!(p.cursos||[]).length?ROLES_L[lec.rol]:perfilDe(p)};
+ Object.assign(S,{email:p.email, prof:clone(p), lector:lec, lcur:null, isAdmin:false, isSuper:false, res:{}, alc:{}, jcur:null, ucur:null, hcur:null, entry:null, entryRaw:null, at:null, alOpen:null});
  scrollTo(0,0); const first=tabs()[0]?.[0]; return go(first||"home");
 }
 function salirVerComo(){
  const r=S.real; S.menu=false; if(!r) return;
- Object.assign(S,{email:r.email,isAdmin:r.isAdmin,isSuper:r.isSuper,prof:r.prof,sub:"vercomo",profes:r.profes,preview:null,real:null,res:{},alc:{},jcur:null,ucur:null,hcur:null,entry:null,entryRaw:null});
+ Object.assign(S,{email:r.email,isAdmin:r.isAdmin,isSuper:r.isSuper,prof:r.prof,lector:r.lector||null,lcur:null,sub:"vercomo",profes:r.profes,preview:null,real:null,res:{},alc:{},jcur:null,ucur:null,hcur:null,entry:null,entryRaw:null});
  scrollTo(0,0); return r.view=="vercomo" ? (S.view="vercomo", render()) : go("admin");
 }
 
@@ -1142,9 +1135,9 @@ async function openAdmin(){
  S.ce = clone(S.cfg); S.mx=null;
  try { const b=writeBatch(db); if (syncHist(b)) await b.commit(); } catch(e){}
 }
-const SUBS = [["anio","Año escolar"],["prof","Profesores"],["asig","Asignar cursos"],["cursos","Cursos"],["check","Checklist"],["textos","Secciones de texto"],["memb","Membrete"],["ver","Ver cursos"],["resp","Quién ha respondido"],["permisos","Permisos UTP"],["lectores","Dirección e Inspectoría"],["inv","Invitaciones"],["vercomo","Ver como…"],["admins","Administradores"],["papelera","Papelera y respaldo"]];
+const SUBS = [["anio","Año escolar"],["prof","Profesores"],["asig","Asignar cursos"],["cursos","Cursos"],["check","Checklist"],["textos","Secciones de texto"],["memb","Membrete"],["ver","Ver cursos"],["resp","Quién ha respondido"],["permisos","Permisos UTP"],["inv","Invitaciones"],["vercomo","Ver como…"],["admins","Administradores"],["papelera","Papelera y respaldo"]];
 function viewAdmin(){
- let h = `<h1 class="h">Administración</h1><div class="sub">${SUBS.filter(([k])=>!["papelera","resp","permisos","lectores"].includes(k)||S.isSuper).map(([k,l])=>`<button data-sub="${k}" aria-selected="${S.sub==k}">${l}${k=="permisos"&&nSolPerm()?` <span class="badge" style="background:#b3261e">${nSolPerm()}</span>`:""}</button>`).join("")}</div>`;
+ let h = `<h1 class="h">Administración</h1><div class="sub">${SUBS.filter(([k])=>!["papelera","resp","permisos"].includes(k)||S.isSuper).map(([k,l])=>`<button data-sub="${k}" aria-selected="${S.sub==k}">${l}${k=="permisos"&&nSolPerm()?` <span class="badge" style="background:#b3261e">${nSolPerm()}</span>`:""}</button>`).join("")}</div>`;
  const s = S.sub;
  if (s=="anio") h += admAnio();
  if (s=="prof") h += admProf();
@@ -1158,7 +1151,6 @@ function viewAdmin(){
  if (s=="papelera" && S.isSuper) h += admPapelera();
  if (s=="resp" && S.isSuper) h += admResp();
  if (s=="permisos" && S.isSuper) h += admPermisos();
- if (s=="lectores" && S.isSuper) { if (!S.lectores) cargaLectores(); h += admLectores(); }
  if (s=="inv") h += invHTML();
  if (s=="vercomo") h += verComoHTML();
  app.innerHTML = h;
@@ -1186,6 +1178,9 @@ function profEditor(p){
  <label>Profesor jefe de<select id="eJefe"><option value="">Ninguno</option>${S.cursos.map(c=>{const o=jefeDeOtro(c.id);return `<option value="${esc(c.id)}" ${ed.jefe==c.id?"selected":""}>${esc(c.nombre)}${o?" (ahora: "+esc(o.nombre||o.email)+")":""}</option>`}).join("")}</select></label>
  <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="eUtp" ${ed.utp?"checked":""} style="width:22px;height:22px;accent-color:var(--main)"> Jefe UTP <span class="mut" style="font-weight:400">(ve todos los cursos)</span></label>
  ${`<label id="eUtpCL" ${ed.utp?"":"hidden"}>Invita a los profesores de<select id="eUtpC">${[["todos","Todos los ciclos"],...Object.entries(CIC_TXT)].map(([k,l])=>`<option value="${k}" ${utpCicloSel({...p,utpCiclo:ed.utpCiclo})==k?"selected":""}>${l}</option>`).join("")}</select></label>`}
+ <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="eDir" ${ed.dir?"checked":""} style="width:22px;height:22px;accent-color:var(--main)"> Dirección <span class="mut" style="font-weight:400">(solo lectura: ve todo para monitorear)</span></label>
+ <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="eInsp" ${ed.insp?"checked":""} style="width:22px;height:22px;accent-color:var(--main)"> Inspectoría <span class="mut" style="font-weight:400">(solo lectura: alumnos y convivencia)</span></label>
+ <div id="eInspA" class="card" style="background:var(--soft);margin:0 0 12px" ${ed.insp?"":"hidden"}><b>Áreas del checklist que ve</b><p class="mut" style="margin:2px 0 8px">Además verá la lista de alumnos con sus marcas de disciplina.</p>${uniq([...S.cfg.f,...S.cfg.d].map(a=>a.nombre)).map(n=>`<label class="alc" style="margin:0 0 6px"><input type="checkbox" data-eia="${esc(n)}" ${(ed.inspAreas?.length?ed.inspAreas:INSP_DEF).includes(n)?"checked":""}><span>${esc(n)}</span></label>`).join("")}</div>
  <b>Cursos donde hace clases</b><p class="mut" style="margin:2px 0 8px">Toque para marcar o desmarcar.</p>
  <div class="chips">${S.cursos.map(c=>chip(ed.cursos.includes(c.id),c.nombre,`data-ec="${esc(c.id)}"`)).join("") || '<span class="mut">Primero crea los cursos.</span>'}</div>
  <div id="eAsig">${edAsigHTML()}</div>
@@ -1626,7 +1621,7 @@ const limpio = o => Array.isArray(o) ? o.map(limpio) : (o && o.constructor===Obj
 function papel(b, tipo, desc, docs){
  b.set(doc(collection(db,"papelera")), {tipo, desc, por:S.email, porNombre:S.prof?.nombre||S.email, fecha:serverTimestamp(), docs:docs.map(d=>({col:d.col, id:d.id, data:limpio(d.data)}))});
 }
-const profDoc = p => ({col:"profesores", id:p.email, data:{email:p.email,nombre:p.nombre||"",cursos:[...(p.cursos||[])],jefeDe:[...(p.jefeDe||[])],utp:!!p.utp,asig:clone(p.asig||{})}});
+const profDoc = p => ({col:"profesores", id:p.email, data:{email:p.email,nombre:p.nombre||"",cursos:[...(p.cursos||[])],jefeDe:[...(p.jefeDe||[])],utp:!!p.utp,asig:clone(p.asig||{}),...(p.dir?{dir:true}:{}),...(p.insp?{insp:true,inspAreas:[...(p.inspAreas||[])]}:{})}});
 /* asignaturas que hace cada profesor en cada curso: p.asig = {cursoId:[...]} */
 const asigNorm = x => { const t=(x||"").trim(); return /^matem[aá]ticas?$/i.test(t) ? "Matemática" : t; };
 const asigLimpia = (asig,cursos) => { const o={}; for (const id of cursos||[]) { const L=uniq((asig?.[id]||[]).map(asigNorm).filter(Boolean)); if (L.length) o[id]=L; } return o; };
@@ -1704,10 +1699,15 @@ async function saveProf(){
    else if (!S.isSuper) { if (!await ask(msg0+`\n\nCon el correo anterior hay ${viejos.length} ${viejos.length==1?"respuesta guardada":"respuestas guardadas"}. Solo el administrador principal puede traspasarlas al correo nuevo o borrarlas; por ahora quedarán con el correo anterior.`,"Sí, cambiar","Cambiar correo")) return; }
    else { const op=await elegir(msg0+`\n\nCon el correo anterior hay ${viejos.length} ${viejos.length==1?"respuesta guardada":"respuestas guardadas"}. ¿Qué quiere hacer con ${viejos.length==1?"ella":"ellas"}?\n\n• Traspasar: pasan al correo nuevo, tal cual.\n• Empezar de cero: se borran (queda una copia en la Papelera).`,"Traspasar al correo nuevo","Empezar de cero","Cambiar correo"); if (!op) return; S.mailOp={op,viejos}; }
    cambioMail = p.email; } }
- if (!esNuevo) { const qc=(p.cursos||[]).filter(id=>!S.ed.cursos.includes(id)).map(cname), qj=(p.jefeDe||[]).filter(id=>id!=jefe).map(cname), parts=[]; if(qc.length) parts.push("Cursos: "+qc.join(", ")); if(qj.length) parts.push("Jefatura de "+qj.join(", ")); if(p.utp && !$("#eUtp")?.checked) parts.push("Perfil Jefe UTP");
+ if (!esNuevo) { const qc=(p.cursos||[]).filter(id=>!S.ed.cursos.includes(id)).map(cname), qj=(p.jefeDe||[]).filter(id=>id!=jefe).map(cname), parts=[]; if(qc.length) parts.push("Cursos: "+qc.join(", ")); if(qj.length) parts.push("Jefatura de "+qj.join(", ")); if(p.utp && !$("#eUtp")?.checked) parts.push("Perfil Jefe UTP"); if(p.dir && !$("#eDir")?.checked) parts.push("Perfil Dirección"); if(p.insp && !$("#eInsp")?.checked) parts.push("Perfil Inspectoría");
   quitoAlgo = parts.join("; ");
   if (parts.length && !await ask(`A ${p.nombre||p.email} se le quitará:\n\n• ${parts.join("\n• ")}\n\nLo que ya escribió se mantiene. ¿Guardar?`,"Sí, guardar")) return; }
+ const iaSel=[...document.querySelectorAll("[data-eia]")].filter(x=>x.checked).map(x=>x.dataset.eia);
+ if ($("#eInsp")?.checked && !iaSel.length) return toast("Elija al menos un área para Inspectoría");
  p.nombre = $("#eNom").value.trim() || p.email; p.cursos = S.ed.cursos.filter(id=>S.cursos.some(c=>c.id==id)); p.jefeDe = jefe?[jefe]:[]; p.utp = !!$("#eUtp")?.checked; p.asig = asigLimpia(S.ed.asig, p.cursos); if ($("#eUtpC")) p.utpCiclo=$("#eUtpC").value; if (!p.utp) delete p.utpCiclo;
+ p.dir = !!$("#eDir")?.checked; p.insp = !!$("#eInsp")?.checked;
+ if (p.insp) p.inspAreas=iaSel; else delete p.inspAreas;
+ if (!p.dir) delete p.dir; if (!p.insp) delete p.insp;
  if (jefe) for (const o of S.profes) if (o!==p && o.jefeDe.includes(jefe)) { o.jefeDe = o.jefeDe.filter(x=>x!=jefe); b.set(doc(db,"profesores",o.email), o); }
  if (!esNuevo && (cambioMail || quitoAlgo)) papel(b, cambioMail?"profesor":"asignaciones", cambioMail?`Cambió el correo de ${p.nombre||cambioMail}: ${cambioMail} → ${($("#eMail").value||"").trim().toLowerCase()}`:`Quitó a ${p.nombre||p.email}: ${quitoAlgo}`, [p0]);
  if (cambioMail) { b.delete(doc(db,"profesores",cambioMail)); p.email=($("#eMail").value||"").trim().toLowerCase(); }
@@ -1824,7 +1824,7 @@ document.addEventListener("click", async e=>{
   if (!await ask(`¿Quitar "${arr[i]}"?`,"Sí, quitar")) return; arr.splice(i,1); render(); return queueSave(); }
  if ((v=g("data-addbtn"))) return addCustom(+v);
  if ((v=g("data-sub"))) { if (S.sub=="asig" && v!="asig" && S.mxCh?.size && !await ask("Tiene asignaciones sin guardar. ¿Salir sin guardar?")) return; S.sub=v; LS.set("tc-sub",v); S.openP=null; S.pe=null; if (v=="papelera") S.pap=undefined; if (v=="resp") { S.rRaw=undefined; S.rOpen=null; } if (v=="asig") mxInit(); if (["check","textos","memb"].includes(v)) S.ce=clone(S.cfg); return render(); }
- if ((v=g("data-openp"))) { const p=S.profes.find(x=>x.email==v); S.openP=v; S.ed={nombre:p.nombre||"",email:p.email,cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp,asig:clone(p.asig||{}),utpCiclo:p.utpCiclo||""}; S.mailConf=null; render(); if (!ancho()) app.querySelector(".item.fold")?.scrollIntoView({block:"start"}); return; }
+ if ((v=g("data-openp"))) { const p=S.profes.find(x=>x.email==v); S.openP=v; S.ed={nombre:p.nombre||"",email:p.email,cursos:[...p.cursos],jefe:p.jefeDe[0]||"",utp:!!p.utp,asig:clone(p.asig||{}),utpCiclo:p.utpCiclo||"",dir:!!p.dir,insp:!!p.insp,inspAreas:[...(p.inspAreas||[])]}; S.mailConf=null; render(); if (!ancho()) app.querySelector(".item.fold")?.scrollIntoView({block:"start"}); return; }
  if ((v=g("data-ec"))) { if ($("#eUtp")) S.ed.utp=$("#eUtp").checked; if ($("#eNom")) S.ed.nombre=$("#eNom").value; if ($("#eMail")) S.ed.email=$("#eMail").value; if ($("#eJefe")) S.ed.jefe=$("#eJefe").value;
   const a=S.ed.cursos, on=!a.includes(v); if(on) a.push(v); else a.splice(a.indexOf(v),1);
   const c=e.target.closest(".chip"); c.setAttribute("aria-pressed",on); c.querySelector(".bx").textContent=on?"✓":""; const ea=$("#eAsig"); if (ea) ea.innerHTML=edAsigHTML(); return; }
@@ -1857,8 +1857,6 @@ document.addEventListener("click", async e=>{
  if ((v=g("data-tdel"))) { if (!await ask(`Va a quitar la sección "${S.ce.textos[v].titulo}".\n\nLo que los profesores escribieron ahí dejará de mostrarse en los informes. Se aplica al tocar Guardar.`,"Sí, quitar")) return; S.ce.textos.splice(+v,1); return render(); }
  if ((v=g("data-tmv"))) { const [a,d]=v.split("|").map(Number), j=a+d, L=S.ce.textos; if (j<0||j>=L.length) return; [L[a],L[j]]=[L[j],L[a]]; render(); return flash("t"+j); }
  if ((v=g("data-lcur"))!==undefined && e.target.closest("[data-lcur]")) { if (!v) { S.lcur=null; return render(); } return openLcur(v); }
- if ((v=g("data-lcdel"))) { if (!S.isSuper) return; const x=(S.lectores||[]).find(l=>l.email==v); if (!x || !await ask(`¿Quitar el perfil de ${ROLES_L[x.rol]} a ${x.nombre||x.email}? Ya no podrá entrar a la plataforma con ese perfil.`,"Sí, quitar")) return;
-  try { await deleteDoc(doc(db,"lectores",v)); S.lectores=S.lectores.filter(l=>l.email!=v); toast("Perfil quitado"); render(); } catch(err){ toast("No se pudo: "+(err.code||err.message)); } return; }
  if ((v=g("data-uxt"))) { S.uxT=v; S.ce=clone(S.cfg); render(); return; }
  if ((v=g("data-pide"))) { if (S.preview) return; const pe={...(S.prof?.pideEd||{}), [v]:{fecha:serverTimestamp()}};
   try { const b=writeBatch(db); b.update(doc(db,"profesores",S.email),{pideEd:pe}); await b.commit(); S.prof.pideEd={...pe,[v]:{fecha:new Date()}}; toast("Solicitud enviada al administrador ✓"); render(); } catch(err){ toast("No se pudo enviar: "+(err.code||err.message)); } return; }
@@ -1956,16 +1954,6 @@ async function act(v){
  if (v=="saveChkU") return saveChkU();
  if (v=="printL") return printRep(S.lcur, S.lents||[]);
  if (v=="copyL") return copyRep(S.lcur, S.lents||[]);
- if (v=="lcAdd") { if (!S.isSuper) return; const nom=($("#lcN")?.value||"").trim(), em=($("#lcE")?.value||"").trim().toLowerCase(), rol=$("#lcR")?.value;
-  if (!nom || !em) return toast("Escriba el nombre y el correo");
-  if (!em.endsWith("@"+DOMINIO)) return toast("El correo debe ser institucional (@"+DOMINIO+")");
-  if (!ROLES_L[rol]) return;
-  if ((S.lectores||[]).some(l=>l.email==em) && !await ask(`${em} ya tiene un perfil. ¿Cambiarlo a ${ROLES_L[rol]}?`,"Sí, cambiar")) return;
-  try { await setDoc(doc(db,"lectores",em),{email:em,nombre:nom,rol,creado:serverTimestamp()}); S.lectores=[...(S.lectores||[]).filter(l=>l.email!=em),{email:em,nombre:nom,rol}].sort((a,b)=>(a.nombre||a.email).localeCompare(b.nombre||b.email)); toast(`${nom} ahora tiene perfil de ${ROLES_L[rol]} ✓`); render(); }
-  catch(err){ toast("No se pudo agregar: "+(err.code||err.message)); } return; }
- if (v=="iaSave") { if (!S.isSuper) return; const sel=[...document.querySelectorAll("[data-iarea]")].filter(x=>x.checked).map(x=>x.dataset.iarea);
-  if (!sel.length) return toast("Elija al menos un área");
-  try { await setDoc(doc(db,"config","app"),{inspAreas:sel},{merge:true}); S.cfg.inspAreas=sel; if (S.ce) S.ce.inspAreas=sel; toast("Áreas guardadas ✓"); render(); } catch(err){ toast("No se pudo: "+(err.code||err.message)); } return; }
  if (v=="permRevisar") { await recargaCfg(); render(); return toast(tienePerm(S.uxT||"check")?"Ya tiene permiso ✓":"Todavía no tiene permiso"); }
  if (v=="permRecarga") { await openAdmin(); return render(); }
  if (v=="alBack") { if (alT) await saveAlum(); const f=S.alFrom; S.view=f||"home"; if (f=="jefe") return openJefe(); if (f=="utp" && S.ucur) return openUcur(S.ucur); if (f=="lcur" && S.lcur) return openLcur(S.lcur); return render(); }
@@ -2037,6 +2025,8 @@ document.addEventListener("change", async e=>{
  if (t.id=="jSel") { S.jcur=t.value; return openJefe(); }
  if (t.id=="stSel") { S.stC=t.value; return render(); }
  if (t.id=="eUtp") { const l=$("#eUtpCL"); if (l) l.hidden=!t.checked; return; }
+ if (t.id=="eDir" || t.id=="eInsp") { if (S.ed) S.ed[t.id=="eDir"?"dir":"insp"]=t.checked; const a=$("#eInspA"); if (a) a.hidden=!$("#eInsp")?.checked; return; }
+ if (t.dataset?.eia!==undefined) { if (S.ed) S.ed.inspAreas=[...document.querySelectorAll("[data-eia]")].filter(x=>x.checked).map(x=>x.dataset.eia); return; }
  if (t.id=="invC") { S.invC=t.value; return render(); }
  if (t.id=="rSel") { S.rC=t.value; return render(); }
  if (t.id=="ryr") { S.ry=+t.value; S.rRaw=undefined; return render(); }
